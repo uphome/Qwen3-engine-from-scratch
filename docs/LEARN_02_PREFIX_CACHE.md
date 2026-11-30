@@ -3,8 +3,8 @@
 > 对应代码：`qwen3/prefix_cache.py`、`qwen3/PagedKVcache.py`、`qwen3/scheduler.py`
 > （`Scheduler.add`）、`qwen3/batch.py`、`qwen3/model.py`、`qwen3/attention.py`、
 > `qwen3/paged_attention.py`、`tests/unit/test_prefix_cache.py`
-> 关联文档：[PREFIX_CACHE.md](../PREFIX_CACHE.md)（设计与实测）、
-> [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md)（块池四态/不变量详解）、
+> 本篇同时包含**设计规格、实测数据与边界**（§7.6）；
+> 块池四态/不变量详解见 [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md)。、
 > [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md)（块池四态/COW/淘汰的逐状态讲解）
 
 ---
@@ -553,6 +553,74 @@ def evict_cache_for(self, need):
 实现上要注意"淘汰与正在匹配"的顺序：`match_prefix_partial` 先 ref++，
 命中块移出 LRU，淘汰不会影响当前请求。
 
+## 7.6 规格：实测数据、指标与边界
+
+> 本节是"规格/数据"视角；上面的章节是"代码/实现"视角。
+
+### 7.6.1 实测（Qwen3-0.6B / A100）
+
+完全命中（256-token prompt，贪心 16）：
+
+| 请求 | 路径 | TTFT |
+|---|---|---|
+| A（冷） | prefill 256 + decode | 54.8 ms |
+| B（完全命中） | 跳过 prefill | **6.7 ms（8.24x）**，命中 16 块 |
+
+部分命中（2048 前缀 + 16 后缀，贪心 8）：
+
+| 请求 | 路径 | TTFT |
+|---|---|---|
+| A（冷） | 全量 prefill 2048 | 120 ms（含首次编译） |
+| B（部分命中 2048/2064） | prefill 16 后缀 | **45.6 ms** |
+| C（关闭缓存，全量 2064） | 全量 prefill | 59.5 ms |
+
+**B vs C = 1.30x**；HTTP 端到端（1501-token prompt，命中 93 块）：218 → **140 ms（1.56x）**。
+
+> bf16 下不同 attention 实现可能个别贪心 token 翻转（非逻辑错误）；
+> CPU fp32 精确测试 max diff < 1e-4、argmax 一致。
+
+### 7.6.2 指标
+
+| 指标 | 含义 |
+|---|---|
+| `engine_prefix_cache_hits_total` | 实际复用命中请求数 |
+| `engine_prefix_cache_hit_blocks_total` | 复用块数 |
+| `engine_prefix_cache_cached_blocks` | 当前可复用缓存块（ref=0） |
+| `engine_prefix_cache_capacity_blocks` | 缓存上限（LRU 阈值） |
+| `engine_prefix_cache_evictions_total` | 容量压力下强制淘汰块数 |
+
+JSON 快照（`/metrics?format=json`）含 `prefix_cache.{hits,hit_blocks,evictions}`。
+
+### 7.6.3 边界
+
+| 限制 | 说明 |
+|---|---|
+| 部分命中依赖长历史 | 阈值 1024；短历史自动回退全量 |
+| 历史逐层读取 | 无全历史副本（避免显存翻倍），峰值 ~8MB/层 |
+| 无跨进程持久化 | 缓存随进程生命周期 |
+| 强制淘汰牺牲命中率 | 可用性优先；`QWEN3_CACHE_EVICT_ON_DEMAND=0` 可切回拒绝 |
+| `generate()` 单请求 | 不查缓存（仍登记块，受 LRU 上限约束） |
+| 数值 | 不保证 bit 级输出一致（bf16 不同 attention 实现） |
+
+### 7.6.4 路线图（阶段 3）
+
+1. ~~链感知 LRU~~：已实现（`_children` / `_block_parents`）
+2. Triton 历史 kernel 接入（小后缀时 cuBLAS 更快；大后缀/大模型可切换）
+3. `partial_hits` / 回退计数指标
+4. chunked prefill 同 step 混批
+5. 跨进程持久化（磁盘 KV）
+
+### 7.6.5 与 vLLM 对比
+
+| 能力 | 本项目 | vLLM |
+|---|---|---|
+| 块哈希 / 共享粒度 | 链式 blake2b / 16-token | 链式 hash / block 16 |
+| 引用计数 + LRU | ✅ | ✅ |
+| 完全命中 / 部分命中 | ✅ / ✅（PyTorch attention） | ✅ / ✅ |
+| COW 末块 | ✅ | ✅ |
+| 链感知 + 按需淘汰 | ✅ / ✅ | 部分（ref + LRU） |
+| KV 持久化 | ❌ | ✅ |
+
 ## 8. 测试怎么覆盖
 
 | 用例 | 验证点 |
@@ -566,6 +634,7 @@ def evict_cache_for(self, need):
 | `test_lru_eviction` | 容量淘汰 |
 | `test_chain_aware_eviction_keeps_prefix_chain` | 链感知：淘汰链尾，保留前缀链 |
 | `test_pool_accounting_after_mixed_traffic` | 池不变量 |
+| `tests/unit/test_cache_eviction.py` | 容量不足强制淘汰（开关/ref 保护/指标） |
 | `tests/model/test_prefix_prefill.py` | 部分命中 logits == 全量（CPU fp32，max diff < 1e-4） |
 | `tests/kernels/test_flash_prefill.py` | flash 历史路径 vs PyTorch 参考 |
 

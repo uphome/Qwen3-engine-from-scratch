@@ -58,6 +58,14 @@
 
 ---
 
+## 2026-11-30 — 合并 PREFIX_CACHE.md 到学习文档
+
+- `PREFIX_CACHE.md` 与 `docs/LEARN_02` 重复度过高：规格/实测/指标/边界/路线图/
+  vLLM 对比并入 LEARN_02 §7.6，删除原文件
+- 更新引用（README 能力列表/文档索引、docs 索引）；测试表补 `test_cache_eviction`
+
+---
+
 ## 2026-11-30 — 文档一致性整理
 
 - README 多模型表统一为 **32 序列口径**（与 BENCHMARK_MULTIMODEL 一致，去掉 16 序列重复数字）
@@ -218,7 +226,7 @@
 - COW 最后一个块（重算 prompt 末 token 的 logits，不写共享块）
 - 实测（0.6B / 256-token prompt）：TTFT **54.8ms → 6.7ms（8.24x）**，输出一致
 - 指标：`engine_prefix_cache_*`（命中数 / 复用块 / 缓存占用）
-- 文档：[PREFIX_CACHE.md](PREFIX_CACHE.md)；测试：`tests/unit/test_prefix_cache.py`（8）
+- 文档：`PREFIX_CACHE.md`（已并入 `docs/LEARN_02_PREFIX_CACHE.md`）；测试：`tests/unit/test_prefix_cache.py`（8）
 #### 阶段 2：部分命中（多轮对话）
 
 - 最长前缀匹配（`match_prefix_partial`）：复用前 N 个完整块

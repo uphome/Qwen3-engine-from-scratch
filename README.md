@@ -66,7 +66,8 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
   客户端断开自动取消并归还 KV
 - 可观测：`GET /metrics`（Prometheus 文本格式，请求/tokens/KV/TTFT）
 - 前缀缓存：KV 跨请求复用（完全命中 + 部分命中；完全命中 TTFT 8.2x，
-  2k 历史部分命中 1.3-1.6x；链感知 LRU；设计见 [PREFIX_CACHE.md](PREFIX_CACHE.md)）
+  2k 历史部分命中 1.3-1.6x；链感知 LRU；
+  设计与实测见 [docs/LEARN_02_PREFIX_CACHE.md](docs/LEARN_02_PREFIX_CACHE.md)）
 - chunked prefill：长 prompt 切片与 decode 交替（`QWEN3_CHUNK_SIZE`，默认 512），
   短请求 TTFT 改善 2.7x
 - 训推同机监控：`qwen3.monitoring.append_snapshot()` 每步写 JSONL
@@ -186,7 +187,6 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 
 - [docs/](docs/) — **学习文档（6 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
-- [PREFIX_CACHE.md](PREFIX_CACHE.md) — 哈希 KV 复用（完全/部分命中）
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
 - [BENCHMARK.md](BENCHMARK.md) — 压测报告（0.6B 引擎/HTTP/长稳）
 - [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) — 多模型完整压测（0.6B/1.7B/4B/8B）

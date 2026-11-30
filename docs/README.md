@@ -5,7 +5,7 @@
 | 序号 | 文档 | 讲什么 | 对应代码 |
 |---|---|---|---|
 | 01 | [LEARN_01_STREAMING.md](LEARN_01_STREAMING.md) | SSE 协议、跨线程 token 队列、增量解码、断开取消 | `server.py` |
-| 02 | [LEARN_02_PREFIX_CACHE.md](LEARN_02_PREFIX_CACHE.md) | 块哈希链、引用计数/链感知 LRU、完全/部分命中、COW | `qwen3/prefix_cache.py`、`PagedKVcache.py`、`scheduler.py` |
+| 02 | [LEARN_02_PREFIX_CACHE.md](LEARN_02_PREFIX_CACHE.md) | 块哈希链、ref/链感知 LRU、完全/部分命中、COW、**规格/实测/边界** | `qwen3/prefix_cache.py`、`PagedKVcache.py`、`scheduler.py` |
 | 03 | [LEARN_03_SCHEDULING.md](LEARN_03_SCHEDULING.md) | 状态机、组批、chunked prefill、容量记账 | `qwen3/scheduler.py`、`request.py`、`batch.py` |
 | 04 | [LEARN_04_TESTING_BENCH.md](LEARN_04_TESTING_BENCH.md) | 四层测试、CI、TTFT/TPOT 口径、压测与长稳 | `tests/`、`bench_*.py`、`scripts/` |
 | 05 | [LEARN_05_TRAINING_MONITORING.md](LEARN_05_TRAINING_MONITORING.md) | 训推同机监控：快照接口、JSONL、GRPO 集成 | `qwen3/monitoring.py`、`integrations/` |
@@ -15,7 +15,6 @@
 
 相关文档：
 
-- [PREFIX_CACHE.md](../PREFIX_CACHE.md)：前缀缓存的设计与实测数据
 - [TESTING.md](../TESTING.md)：测试矩阵与复现命令
 - [BENCHMARK.md](../BENCHMARK.md)：0.6B 深度压测报告
 - [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)：多模型完整压测（0.6B~8B）
