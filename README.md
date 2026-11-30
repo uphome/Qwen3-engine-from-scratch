@@ -183,7 +183,8 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
 - [PREFIX_CACHE.md](PREFIX_CACHE.md) — 哈希 KV 复用（完全/部分命中）
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
-- [BENCHMARK.md](BENCHMARK.md) — 压测报告
+- [BENCHMARK.md](BENCHMARK.md) — 压测报告（0.6B 引擎/HTTP/长稳）
+- [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) — 多模型完整压测（0.6B/1.7B/4B/8B）
 - [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) — 与工业级引擎的差距与路线图
 - [PERFORMANCE.md](PERFORMANCE.md) — 版本性能演进
 

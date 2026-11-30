@@ -58,6 +58,21 @@
 
 ---
 
+## 2026-11-30 — 多模型完整压测（引擎 / HTTP / 长稳，统一 GPU2）
+
+- 新增 `scripts/bench_multimodel.py`：一键编排 4 个模型的
+  ① 引擎 32 序列 batch 1→32 扫描 ② HTTP 并发 1/2/4/8（流式 TTFT）
+  ③ 120s 长稳（并发 8）
+- 新增 `scripts/make_multimodel_report.py` → `BENCHMARK_MULTIMODEL.md`
+- 结果（全部 0 错误）：
+  · 引擎 batch=32：0.6B **2168** / 1.7B **1891** / 4B **1154** / 8B **836** tok/s
+  · HTTP 并发 8：0.6B **615.1** / 1.7B **505.7** / 4B **373.4** / 8B **275.1** tok/s
+  · 长稳 120s：0.6B 1208 / 1.7B 1040 / 4B 704 / 8B 544 请求，0 错误
+- 修正一次冷启动噪声（0.6B 首次 batch=32 的 prefill 327ms → 重跑 171ms）
+- 原始数据：`results/multimodel/*.json`
+
+---
+
 ## 2026-11-30 — 多模型单卡验证（0.6B / 1.7B / 4B / 8B，统一 GPU2）
 
 - 同一套引擎、同一负载口径（16 序列，batch 1/2/4/8）跑通 4 个尺寸

@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "url": "http://127.0.0.1:56149",
+    "prompt_chars": 1575,
+    "prompt_repeat": 35,
+    "stream": true,
+    "max_tokens": 64,
+    "duration": 120
+  },
+  "results": [
+    {
+      "requests": 1208,
+      "ok": 1208,
+      "errors": 0,
+      "error_rate": 0.0,
+      "wall_s": 120.13120776414871,
+      "qps": 10.055671814867983,
+      "tokens_per_s": 643.5629961515509,
+      "n_tokens": 77312,
+      "ttft_p50_ms": 84.65147530660033,
+      "ttft_p95_ms": 122.80756644904613,
+      "lat_p50_ms": 788.3197525516152,
+      "lat_p95_ms": 842.7028120495379,
+      "lat_p99_ms": 852.1146677713841,
+      "error_samples": [],
+      "concurrency": 8,
+      "duration_s": 120,
+      "stream": true,
+      "max_tokens": 64,
+      "windows": [
+        {
+          "t": 30.0,
+          "requests": 296,
+          "ok": 296,
+          "errors": 0,
+          "tokens": 18944
+        },
+        {
+          "t": 60.1,
+          "requests": 600,
+          "ok": 600,
+          "errors": 0,
+          "tokens": 38400
+        },
+        {
+          "t": 90.1,
+          "requests": 904,
+          "ok": 904,
+          "errors": 0,
+          "tokens": 57856
+        },
+        {
+          "t": 120.1,
+          "requests": 1208,
+          "ok": 1208,
+          "errors": 0,
+          "tokens": 77312
+        }
+      ]
+    }
+  ]
+}

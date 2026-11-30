@@ -1,0 +1,286 @@
+{
+  "0.6B": {
+    "model": "Qwen3-0.6B",
+    "device": "cuda:2",
+    "engine_ok": true,
+    "engine_json": "results/multimodel/engine_0.6B.json",
+    "engine": {
+      "1": {
+        "tok_s": 162.0,
+        "decode_ms": 5.42
+      },
+      "2": {
+        "tok_s": 252.2,
+        "decode_ms": 3.19
+      },
+      "4": {
+        "tok_s": 384.3,
+        "decode_ms": 1.67
+      },
+      "8": {
+        "tok_s": 619.9,
+        "decode_ms": 0.94
+      },
+      "16": {
+        "tok_s": 991.0,
+        "decode_ms": 0.59
+      },
+      "32": {
+        "tok_s": 2226.4,
+        "decode_ms": 0.32
+      }
+    },
+    "server_ready_s": 16.0,
+    "server_ok": true,
+    "http_ok": true,
+    "http_json": "results/multimodel/server_0.6B.json",
+    "http": {
+      "1": {
+        "qps": 1.97,
+        "tok_s": 125.8,
+        "ttft_p50_ms": 46.2,
+        "err_rate": 0.0
+      },
+      "2": {
+        "qps": 3.32,
+        "tok_s": 212.3,
+        "ttft_p50_ms": 70.0,
+        "err_rate": 0.0
+      },
+      "4": {
+        "qps": 5.97,
+        "tok_s": 382.3,
+        "ttft_p50_ms": 78.8,
+        "err_rate": 0.0
+      },
+      "8": {
+        "qps": 9.61,
+        "tok_s": 615.1,
+        "ttft_p50_ms": 141.8,
+        "err_rate": 0.0
+      }
+    },
+    "stability_ok": true,
+    "stability_json": "results/multimodel/stability_0.6B.json",
+    "stability": {
+      "requests": 1208,
+      "errors": 0,
+      "tok_s": 643.6,
+      "ttft_p50_ms": 84.7,
+      "lat_p95_ms": 842.7
+    }
+  },
+  "1.7B": {
+    "model": "Qwen3-1.7B",
+    "device": "cuda:2",
+    "engine_ok": true,
+    "engine_json": "results/multimodel/engine_1.7B.json",
+    "engine": {
+      "1": {
+        "tok_s": 124.8,
+        "decode_ms": 7.25
+      },
+      "2": {
+        "tok_s": 221.3,
+        "decode_ms": 3.78
+      },
+      "4": {
+        "tok_s": 373.9,
+        "decode_ms": 2.01
+      },
+      "8": {
+        "tok_s": 585.9,
+        "decode_ms": 1.13
+      },
+      "16": {
+        "tok_s": 882.2,
+        "decode_ms": 0.71
+      },
+      "32": {
+        "tok_s": 1890.8,
+        "decode_ms": 0.4
+      }
+    },
+    "server_ready_s": 30.0,
+    "server_ok": true,
+    "http_ok": true,
+    "http_json": "results/multimodel/server_1.7B.json",
+    "http": {
+      "1": {
+        "qps": 1.56,
+        "tok_s": 99.9,
+        "ttft_p50_ms": 49.0,
+        "err_rate": 0.0
+      },
+      "2": {
+        "qps": 2.93,
+        "tok_s": 187.3,
+        "ttft_p50_ms": 67.9,
+        "err_rate": 0.0
+      },
+      "4": {
+        "qps": 5.23,
+        "tok_s": 334.7,
+        "ttft_p50_ms": 102.5,
+        "err_rate": 0.0
+      },
+      "8": {
+        "qps": 7.9,
+        "tok_s": 505.7,
+        "ttft_p50_ms": 236.3,
+        "err_rate": 0.0
+      }
+    },
+    "stability_ok": true,
+    "stability_json": "results/multimodel/stability_1.7B.json",
+    "stability": {
+      "requests": 1040,
+      "errors": 0,
+      "tok_s": 443.5,
+      "ttft_p50_ms": 156.4,
+      "lat_p95_ms": 957.8
+    }
+  },
+  "4B": {
+    "model": "Qwen3-4B",
+    "device": "cuda:2",
+    "engine_ok": true,
+    "engine_json": "results/multimodel/engine_4B.json",
+    "engine": {
+      "1": {
+        "tok_s": 77.3,
+        "decode_ms": 11.95
+      },
+      "2": {
+        "tok_s": 138.5,
+        "decode_ms": 6.23
+      },
+      "4": {
+        "tok_s": 238.4,
+        "decode_ms": 3.31
+      },
+      "8": {
+        "tok_s": 387.2,
+        "decode_ms": 1.84
+      },
+      "16": {
+        "tok_s": 499.2,
+        "decode_ms": 1.16
+      },
+      "32": {
+        "tok_s": 1154.1,
+        "decode_ms": 0.64
+      }
+    },
+    "server_ready_s": 54.1,
+    "server_ok": true,
+    "http_ok": true,
+    "http_json": "results/multimodel/server_4B.json",
+    "http": {
+      "1": {
+        "qps": 1.03,
+        "tok_s": 66.0,
+        "ttft_p50_ms": 56.9,
+        "err_rate": 0.0
+      },
+      "2": {
+        "qps": 1.93,
+        "tok_s": 123.8,
+        "ttft_p50_ms": 76.4,
+        "err_rate": 0.0
+      },
+      "4": {
+        "qps": 3.49,
+        "tok_s": 223.6,
+        "ttft_p50_ms": 157.3,
+        "err_rate": 0.0
+      },
+      "8": {
+        "qps": 5.84,
+        "tok_s": 373.4,
+        "ttft_p50_ms": 201.7,
+        "err_rate": 0.0
+      }
+    },
+    "stability_ok": true,
+    "stability_json": "results/multimodel/stability_4B.json",
+    "stability": {
+      "requests": 704,
+      "errors": 0,
+      "tok_s": 375.1,
+      "ttft_p50_ms": 205.0,
+      "lat_p95_ms": 1375.1
+    }
+  },
+  "8B": {
+    "model": "Qwen3-8B",
+    "device": "cuda:2",
+    "engine_ok": true,
+    "engine_json": "results/multimodel/engine_8B.json",
+    "engine": {
+      "1": {
+        "tok_s": 55.9,
+        "decode_ms": 16.81
+      },
+      "2": {
+        "tok_s": 102.8,
+        "decode_ms": 8.62
+      },
+      "4": {
+        "tok_s": 182.3,
+        "decode_ms": 4.55
+      },
+      "8": {
+        "tok_s": 299.7,
+        "decode_ms": 2.53
+      },
+      "16": {
+        "tok_s": 450.2,
+        "decode_ms": 1.57
+      },
+      "32": {
+        "tok_s": 835.5,
+        "decode_ms": 0.87
+      }
+    },
+    "server_ready_s": 94.1,
+    "server_ok": true,
+    "http_ok": true,
+    "http_json": "results/multimodel/server_8B.json",
+    "http": {
+      "1": {
+        "qps": 0.79,
+        "tok_s": 50.5,
+        "ttft_p50_ms": 62.2,
+        "err_rate": 0.0
+      },
+      "2": {
+        "qps": 1.47,
+        "tok_s": 93.8,
+        "ttft_p50_ms": 99.7,
+        "err_rate": 0.0
+      },
+      "4": {
+        "qps": 2.67,
+        "tok_s": 170.8,
+        "ttft_p50_ms": 159.3,
+        "err_rate": 0.0
+      },
+      "8": {
+        "qps": 4.3,
+        "tok_s": 275.1,
+        "ttft_p50_ms": 435.8,
+        "err_rate": 0.0
+      }
+    },
+    "stability_ok": true,
+    "stability_json": "results/multimodel/stability_8B.json",
+    "stability": {
+      "requests": 544,
+      "errors": 0,
+      "tok_s": 231.9,
+      "ttft_p50_ms": 304.0,
+      "lat_p95_ms": 1801.4
+    }
+  }
+}
