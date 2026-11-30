@@ -161,6 +161,22 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 
 已有指标：吞吐（tok/s）、延迟分布（p50/p95/p99）、VRAM 占用、Prefill/Decode 占比、算子级 CUDA 耗时排名。
 
+## 多模型单卡验证（A100 40GB / bf16 / GPU2）
+
+同一套引擎零代码改动跑 Qwen3 全系（dense），同一负载（16 序列，input 32-128，output 16-64）：
+
+| 模型 | 层数/hidden/heads | 显存（权重+图池） | serial decode | batch=1 | batch=8 | batch=8 吞吐 |
+|---|---|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 28 / 1024 / 16 | 2.1 GB | 33.0 ms/tok | 5.4 ms/tok | 1.0 ms/tok | **694.4 tok/s** |
+| Qwen3-1.7B | 28 / 2048 / 16 | 4.1 GB | 33.7 ms/tok | 7.3 ms/tok | 1.2 ms/tok | **619.5 tok/s** |
+| Qwen3-4B | 36 / 2560 / 32 | 7.7 GB | 43.0 ms/tok | 11.9 ms/tok | 1.9 ms/tok | **403.8 tok/s** |
+| Qwen3-8B | 36 / 4096 / 32 | 16.0 GB | 41.8 ms/tok | 16.8 ms/tok | 2.6 ms/tok | **271.9 tok/s** |
+
+> 说明：① 全部 config 驱动（层数/heads/KV heads/head_dim 从 config 读取）；
+> ② Qwen3-4B 的 `tie_word_embeddings=True` 需要 lm_head 与 embed 共享权重（已实现）；
+> ③ 40GB 卡上 8B 很宽裕，14B 可跑但受限，32B 装不下；
+> ④ 原始数据：`results/engine_qwen3_*.json`。
+
 ## 文档
 
 - [docs/](docs/) — **学习文档（6 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机
