@@ -1,6 +1,6 @@
 # 学习文档（docs）
 
-结合代码讲清楚六个核心机制。建议按顺序读，每篇都可以独立阅读。
+结合代码讲清楚七个核心机制。建议按顺序读，每篇都可以独立阅读。
 
 | 序号 | 文档 | 讲什么 | 对应代码 |
 |---|---|---|---|
@@ -10,6 +10,7 @@
 | 04 | [LEARN_04_TESTING_BENCH.md](LEARN_04_TESTING_BENCH.md) | 四层测试、CI、TTFT/TPOT 口径、压测与长稳 | `tests/`、`bench_*.py`、`scripts/` |
 | 05 | [LEARN_05_TRAINING_MONITORING.md](LEARN_05_TRAINING_MONITORING.md) | 训推同机监控：快照接口、JSONL、GRPO 集成 | `qwen3/monitoring.py`、`integrations/` |
 | 06 | [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md) | 块池四态、ref 计数、COW、淘汰、不变量 | `qwen3/PagedKVcache.py`、`scheduler.py` |
+| 07 | [LEARN_07_BENCHMARK_METRICS.md](LEARN_07_BENCHMARK_METRICS.md) | 压测指标：吞吐/延迟/资源/可靠性/缓存口径与陷阱 | `bench_batched.py`、`bench_server.py`、`monitoring.py` |
 
 每篇的结构：**概念 → 代码逐段 → 为什么这样设计 → 踩过的坑 → 动手实验 → 自测问题**。
 

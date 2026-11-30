@@ -58,6 +58,15 @@
 
 ---
 
+## 2026-11-30 — 新增《压测指标的含义与解读》（LEARN_07）
+
+- `docs/LEARN_07_BENCHMARK_METRICS.md`：吞吐/延迟/资源/可靠性/缓存指标定义、
+  计算方式、口径（离线排队 vs 在线并发）、常见误区与 JSON 解读
+- 结合本项目实测数据（0.6B~8B、TTFT/TPOT、长稳、前缀缓存）
+- docs 索引/README 同步（学习文档 7 篇）
+
+---
+
 ## 2026-11-30 — 合并 PREFIX_CACHE.md 到学习文档
 
 - `PREFIX_CACHE.md` 与 `docs/LEARN_02` 重复度过高：规格/实测/指标/边界/路线图/
