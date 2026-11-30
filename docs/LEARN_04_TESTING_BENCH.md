@@ -363,9 +363,10 @@ ap.add_argument("--stability-json")
 
 | 场景 | 结果 |
 |---|---|
-| 引擎 batch=28 | 1592.8 tok/s，TPOT 0.51ms |
-| HTTP 并发 8 | 668.5 tok/s，TTFT p50 88.1ms，0 错误 |
-| 长稳 120s（并发 8） | 1206 请求，0 错误，窗口无衰减 |
+| 引擎 batch=32（0.6B，32 序列） | 2226 tok/s，decode 0.3 ms/tok |
+| HTTP 并发 8（0.6B，流式） | 615.1 tok/s，TTFT p50 141.8ms，0 错误 |
+| 长稳 120s（0.6B，并发 8） | 1208 请求，0 错误，窗口无衰减 |
+| 多模型（0.6B/1.7B/4B/8B） | batch=32：2226/1891/1154/836 tok/s，详见 [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md) |
 
 ---
 

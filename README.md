@@ -91,8 +91,11 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
 ├── bench_server.py       # HTTP 压测（并发梯度 / TTFT / 长稳）
 ├── bench_server_sampling.py  # HTTP 服务端采样压测（旧）
 ├── profile_decode.py     # prefill/decode 步 kernel 时间剖析
-├── scripts/              # 工具脚本（模型下载 / 压测报告生成）
-├── BENCHMARK.md          # 压测报告（自动生成）
+├── integrations/         # 训练侧集成示例（GRPO 监控）
+├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成）
+├── docs/                 # 学习文档（6 篇，结合代码逐段讲解）
+├── BENCHMARK.md          # 0.6B 深度压测报告（自动生成）
+├── BENCHMARK_MULTIMODEL.md   # 多模型完整压测（0.6B~8B）
 ├── benchmark/            # 压测曲线（PNG）
 ├── results/              # 压测原始 JSON
 ├── tests/                # 正式测试（pytest，CPU/GPU 分层）
@@ -109,6 +112,7 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
     ├── batch.py          # Batch（prefill 右 pad / decode 组装）
     ├── request.py        # Request 状态机
     ├── sampling.py       # GPU 批量采样（batch top-k + Triton Gumbel-max）
+    ├── monitoring.py     # 训推同机监控快照（JSONL / HTTP JSON）
     ├── graph_runner.py   # CUDA Graph 图池（decode 整步捕获，2 的幂 bucket）
     ├── kernels/          # Triton kernels（paged attention / flash varlen）
     └── weights.py        # safetensors 权重加载
@@ -163,19 +167,20 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 
 ## 多模型单卡验证（A100 40GB / bf16 / GPU2）
 
-同一套引擎零代码改动跑 Qwen3 全系（dense），同一负载（16 序列，input 32-128，output 16-64）：
+同一套引擎零代码改动跑 Qwen3 全系（dense）。统一口径（**32 序列**，batch 8/32）：
+详见 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（引擎/HTTP/长稳完整报告）。
 
-| 模型 | 层数/hidden/heads | 显存（权重+图池） | serial decode | batch=1 | batch=8 | batch=8 吞吐 |
-|---|---|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 28 / 1024 / 16 | 2.1 GB | 33.0 ms/tok | 5.4 ms/tok | 1.0 ms/tok | **694.4 tok/s** |
-| Qwen3-1.7B | 28 / 2048 / 16 | 4.1 GB | 33.7 ms/tok | 7.3 ms/tok | 1.2 ms/tok | **619.5 tok/s** |
-| Qwen3-4B | 36 / 2560 / 32 | 7.7 GB | 43.0 ms/tok | 11.9 ms/tok | 1.9 ms/tok | **403.8 tok/s** |
-| Qwen3-8B | 36 / 4096 / 32 | 16.0 GB | 41.8 ms/tok | 16.8 ms/tok | 2.6 ms/tok | **271.9 tok/s** |
+| 模型 | 层数/hidden/heads | 显存（权重+图池） | batch=8 | batch=32 | batch=32 decode |
+|---|---|---:|---:|---:|---:|
+| Qwen3-0.6B | 28 / 1024 / 16 | 2.1 GB | **620 tok/s** | **2226 tok/s** | 0.3 ms/tok |
+| Qwen3-1.7B | 28 / 2048 / 16 | 4.1 GB | 586 tok/s | 1891 tok/s | 0.4 ms/tok |
+| Qwen3-4B | 36 / 2560 / 32 | 7.7 GB | 387 tok/s | 1154 tok/s | 0.6 ms/tok |
+| Qwen3-8B | 36 / 4096 / 32 | 16.0 GB | 300 tok/s | 836 tok/s | 0.9 ms/tok |
 
 > 说明：① 全部 config 驱动（层数/heads/KV heads/head_dim 从 config 读取）；
 > ② Qwen3-4B 的 `tie_word_embeddings=True` 需要 lm_head 与 embed 共享权重（已实现）；
 > ③ 40GB 卡上 8B 很宽裕，14B 可跑但受限，32B 装不下；
-> ④ 原始数据：`results/engine_qwen3_*.json`。
+> ④ 原始数据：`results/multimodel/*.json`。
 
 ## 文档
 

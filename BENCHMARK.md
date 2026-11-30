@@ -1,6 +1,12 @@
 # 压测报告（BENCHMARK）
 
 > 由 `scripts/make_bench_report.py` 从压测 JSON 自动生成。
+>
+> **定位**：本文是 **0.6B 的深度报告**（32 序列，input 32-256 / output 32-128），
+> 含引擎级 TTFT/TPOT、HTTP 并发、120s 长稳。
+> **口径提醒**：与 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（32 序列，
+> input 32-128 / output 16-64）的输入/输出分布不同，**数字不可直接对比**；
+> 多模型统一口径见后者。
 
 ## 1. 连续批处理（bench_batched，引擎级）
 

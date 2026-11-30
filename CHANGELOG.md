@@ -58,6 +58,19 @@
 
 ---
 
+## 2026-11-30 — 文档一致性整理
+
+- README 多模型表统一为 **32 序列口径**（与 BENCHMARK_MULTIMODEL 一致，去掉 16 序列重复数字）
+- BENCHMARK.md 顶部注明"0.6B 深度报告 + 与多模型报告口径不可直接对比"
+- TESTING.md：标题去掉过期的 W1、补 `test_tied_embedding`（3）、标注总数（100：CPU 90/GPU 10）
+- API.md / LEARN_05：JSON 快照示例补 `prefix_cache.evictions`
+- PERFORMANCE.md：版本表补 v3.4（工程化代际）、2.2 表标注历史口径并指向 BENCHMARK*
+- ENGINE_COMPARISON.md：补 4 项完成（容量淘汰/监控/多模型/tied）、3.x 数据标注历史快照
+- README 结构补 monitoring/integrations/docs/BENCHMARK_MULTIMODEL；docs 索引补链接
+- LEARN_04 参考数字更新为最新多模型口径；LEARN_02 与 LEARN_06 互链
+
+---
+
 ## 2026-11-30 — 多模型完整压测（引擎 / HTTP / 长稳，统一 GPU2）
 
 - 新增 `scripts/bench_multimodel.py`：一键编排 4 个模型的

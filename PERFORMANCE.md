@@ -45,7 +45,9 @@ v2.2  decode 批路径工程优化（GPU 常驻块表 + Triton K/V 写入）
 v3.0  CUDA Graph decode（GraphRunner 图池）
 v3.1  RoPE 预计算表 + CUDA Graph 内查表（P0-1）
 v3.2  QKV/MLP 投影融合（P0-2）
-v3.3  GPU 采样（batch top-k + Triton Gumbel-max，当前）
+v3.3  GPU 采样（batch top-k + Triton Gumbel-max）
+v3.4  工程化：SSE/metrics/前缀缓存两阶段/chunked prefill/监控/压测体系
+      （功能版本；性能数据见 BENCHMARK.md / BENCHMARK_MULTIMODEL.md，当前）
 ```
 
 - **v0.x = 计算层未分页**（attention 仍走标准实现，分页只影响存储）
@@ -59,6 +61,9 @@ v3.3  GPU 采样（batch top-k + Triton Gumbel-max，当前）
   去掉每步图外 rotary_emb 与 cos/sin copy_）
 - **v3.2 = QKV/MLP 投影融合**（q/k/v 合并为 qkv_proj，gate/up 合并为
   gate_up_proj，减少小 GEMM 启动次数，不改变数学结果）
+- **v3.4 = 工程化代际**（SSE 流式、Prometheus 指标、前缀缓存（完全+部分）、
+  chunked prefill、训推同机监控、完整压测体系）——不引入新的模型机制，
+  性能收益见各专项文档与 BENCHMARK* 报告
 - **v3.3 = GPU 采样**（batch topk + Triton kernel 完成 temperature/top-p/
   Gumbel-max，B 个请求的采样启动次数从 ~8B 降到 2，支持请求级独立参数）
 
@@ -91,7 +96,9 @@ v3.3  GPU 采样（batch top-k + Triton Gumbel-max，当前）
 
 ### 2.2 连续批处理（bench_batched.py，GPU 空闲）
 
-v3.0 实测（64 序列，input [32,128], output [16,64], greedy，decode 走 CUDA Graph）：
+v3.0 实测（**历史口径**：64 序列，input [32,128], output [16,64], greedy，
+decode 走 CUDA Graph；当前统一口径见 [BENCHMARK.md](BENCHMARK.md) /
+[BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)）：
 
 | Mode | Batch | Throughput | Decode | vs serial |
 |---|---|---|---|---|

@@ -26,6 +26,10 @@
 - [x] GPU 内采样（v3.3，batch topk + Triton Gumbel-max，batch=28 采样提速 75x）
 - [x] SSE 流式（stream=true，逐 token 推送 + 客户端断开取消）
 - [x] `/metrics` 可观测（Prometheus 文本格式，含 TTFT summary）
+- [x] 容量不足时强制淘汰缓存（`QWEN3_CACHE_EVICT_ON_DEMAND`，可用性优先）
+- [x] 训推同机监控（JSONL 快照 + `/metrics?format=json`）
+- [x] 多模型单卡验证（0.6B/1.7B/4B/8B，config 驱动，零代码改动）
+- [x] tied embedding 兼容（Qwen3-4B 无 `lm_head.weight`）
 
 ### 工程流水线（P0，收益最大）
 
@@ -116,7 +120,10 @@ prefill 融合 + decode 工程优化（v2.1/v2.2）+ CUDA Graph 图池（v3.0）
 
 ---
 
-## 3. 实测性能（当前结果，2026-08，v3.0）
+## 3. 实测性能（历史快照：2026-08，v3.0）
+
+> 最新基准：0.6B 深度报告 [BENCHMARK.md](BENCHMARK.md)；
+> 多模型统一口径 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)。
 
 > 环境：单卡 A100-40GB / CUDA 11.8 / PyTorch 2.2.2 / bf16 / 真实墙钟口径（synchronize）
 > 模型：Qwen3-0.6B（0.75B, 28 层, hidden=1024, Q heads=16, KV heads=8）

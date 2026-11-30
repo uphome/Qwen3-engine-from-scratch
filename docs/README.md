@@ -17,6 +17,8 @@
 
 - [PREFIX_CACHE.md](../PREFIX_CACHE.md)：前缀缓存的设计与实测数据
 - [TESTING.md](../TESTING.md)：测试矩阵与复现命令
-- [BENCHMARK.md](../BENCHMARK.md)：压测报告
+- [BENCHMARK.md](../BENCHMARK.md)：0.6B 深度压测报告
+- [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)：多模型完整压测（0.6B~8B）
+- [CHANGELOG.md](../CHANGELOG.md)：工程变更记录
 - [ENGINE_COMPARISON.md](../ENGINE_COMPARISON.md)：与工业级引擎的差距与路线图
 - [PERFORMANCE.md](../PERFORMANCE.md)：版本性能演进（v0.1 → v3.3）

@@ -95,7 +95,7 @@ curl http://127.0.0.1:8000/metrics?format=json
   "kv": {"used_ratio": 0.42, "free_blocks": 155, "total_blocks": 267,
           "cached_blocks": 96, "cache_capacity": 200},
   "ttft_s": {"p50": 0.081, "p95": 0.121, "p99": 0.15, "count": 1198, "sum": 97.3},
-  "prefix_cache": {"hits": 120, "hit_blocks": 1536},
+  "prefix_cache": {"hits": 120, "hit_blocks": 1536, "evictions": 0},
   "gpu": {"device": "cuda:1", "memory_allocated_mb": 412.3,
            "memory_reserved_mb": 512.0}
 }

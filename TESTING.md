@@ -34,7 +34,7 @@ cubin 加载失败、GPU 用例报 "cpu tensor" 类假错误）：
 export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 ```
 
-## 现有用例矩阵（W1）
+## 现有用例矩阵（共 100 个：CPU 90 / GPU 10）
 
 | 文件 | 覆盖点 | 用例数 |
 |---|---|---|
@@ -47,6 +47,7 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 | `tests/unit/test_chat_template.py` | Qwen3 特殊 token、thinking 开关、多轮 | 4 |
 | `tests/unit/test_metrics.py` | Engine 计数/TTFT、容量拒绝计数、Prometheus 格式可解析 | 4 |
 | `tests/unit/test_monitor.py` | 训推同机快照结构、JSONL 追加、与 Prometheus 口径一致 | 5 |
+| `tests/unit/test_tied_embedding.py` | tied embedding（4B）：共享 Parameter / 独立对照 / logits 手工核对 | 3 |
 | `tests/unit/test_cache_eviction.py` | 容量不足时强制淘汰缓存块（开关/ref 保护/指标） | 6 |
 | `tests/unit/test_stream_engine.py` | 流式 token 推送顺序、取消清理/归还、流式==非流式 | 3 |
 | `tests/unit/test_prefix_cache.py` | 块哈希链、完全/部分命中、COW、后缀组装、引用计数、LRU、父链一致性、池闭环 | 11 |
