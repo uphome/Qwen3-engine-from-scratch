@@ -73,6 +73,8 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 | `bench_batched.py` | 引擎级：并发梯度、TTFT/TPOT、p50/p95 | 终端表格 + `--json-out` |
 | `bench_server.py` | HTTP：并发梯度 / 长稳、QPS、TTFT（流式）、错误率 | 终端表格 + `--json-out` |
 | `scripts/make_bench_report.py` | 从 JSON 生成 `BENCHMARK.md` + 曲线图 | Markdown + PNG |
+| `scripts/bench_multimodel.py` | 一键编排多模型（引擎 + HTTP + 长稳） | `results/multimodel/*.json` |
+| `scripts/make_multimodel_report.py` | 生成 `BENCHMARK_MULTIMODEL.md` | Markdown |
 
 复现（当前 `BENCHMARK.md` 数据）：
 
@@ -95,10 +97,17 @@ python bench_server.py --url http://127.0.0.1:8767 --duration 120 \
 python scripts/make_bench_report.py --engine-json results/engine.json \
     --server-json results/server.json --stability-json results/stability.json \
     --out BENCHMARK.md --figdir benchmark
+
+# 5) 多模型完整压测（0.6B/1.7B/4B/8B，一键编排 + 报告）
+python scripts/bench_multimodel.py --models 0.6B,1.7B,4B,8B --device cuda:2 \
+    --outdir results/multimodel
+python scripts/make_multimodel_report.py --summary results/multimodel/summary.json \
+    --out BENCHMARK_MULTIMODEL.md
 ```
 
-## 后续（按路线图）
+## 后续（未完成项）
 
-- prefix caching（哈希 KV）：命中率 / 共享块生命周期 / 跨对话复用收益
-- 压测：引擎 / HTTP 并发扫描、TTFT/TPOT、长稳压测
-- 更多 e2e：tool calling、错误码边界（400/503）、`/v1/completions` 流式
+- e2e 补全：tool calling（流式 + 非流式）、错误码边界（400/503）、
+  `/v1/completions` 流式
+- 覆盖率报告（pytest-cov）与 30min 正式长稳
+- 功能扩展见 [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) 路线图
