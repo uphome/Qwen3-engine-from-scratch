@@ -1,8 +1,12 @@
 # 学习篇 08：量化原理 —— 从数值格式到 LLM 推理落地
 
 > 本篇是**原理与设计篇**：讲清楚"为什么量化、量化是什么、怎么在自研引擎里落地"。
-> 实现按阶段推进，进度与实测数据会回填到本文 §7；标注「计划」的内容尚未实现。
-> **阶段 1 的代码实现与实测见 [LEARN_09_QUANTIZATION_IMPLEMENTATION.md](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。**
+> 阶段 1（INT8 per-channel 权重）已按本文落地，代码与实测见
+> **[LEARN_09_QUANTIZATION_IMPLEMENTATION.md](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)**；
+> §7 的后续阶段与 §4.3 的 Triton kernel 仍是计划。
+>
+> 对应代码：`qwen3/quant.py`、`qwen3/weights.py`、`qwen3/attention.py`、
+> `qwen3/mlp.py`、`qwen3/kernels/`（阶段 2 计划）
 >
 > 关联：[LEARN_07 压测指标](LEARN_07_BENCHMARK_METRICS.md)（怎么衡量收益）、
 > [ENGINE_COMPARISON](../ENGINE_COMPARISON.md)（路线图 P1）、
@@ -579,7 +583,7 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 
 ---
 
-## 7. 本项目的落地方案（计划）
+## 7. 本项目的落地方案（阶段 1 已实现，阶段 2+ 计划）
 
 ### 7.1 阶段划分
 
@@ -622,7 +626,7 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
    否则会出现"embedding 与 lm_head 各存一份 INT8 + 两份 scale"，显存和数值都对不上。
 5. **lm_head 值得量化**：0.6B 的 lm_head 是 1024×151936 ≈ 1.56 亿参数（311MB BF16），
    占模型 1/4；decode 每步都要读它。INT8 化收益明显，但 logits 精度要单独门禁。
-6. **默认关闭，显式开启**：`--quant` 默认 `none`，保证现有 100 个测试和基线不变；
+6. **默认关闭，显式开启**：`--quant` 默认 `none`，保证现有 109 个测试和基线不变；
    量化路径单独跑精度/性能门禁。
 
 ### 7.4 量化决策树（面试可复用）
@@ -691,7 +695,24 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 
 ---
 
-## 10. 自测问题
+## 10. 动手实验
+
+1. **验证显存账**：跑 `scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B`，
+   手算 `0.6B × (1 + 2/1024) 字节` 与输出里的 `footprint_mib` 是否对得上。
+2. **per-tensor vs per-channel**：把 `quantize_int8_per_channel` 的
+   `amax(dim=1)` 改成 `amax()`，在 0.6B 上重跑精度脚本，比较 PPL/cosine；
+   再想想为什么通道间量级差异大的层会先崩。
+3. **反量化开销**：在 `QuantLinear.forward` 里临时缓存一份 BF16 权重
+   （第一次反量化后复用），对比 prefill/decode 耗时与显存，理解
+   “省显存”和“省带宽”不是同一件事。
+4. **Roofline 对照**：用 `profile_decode.py` 看 decode 每步的显存读写量，
+   估算 INT8 权重后的理论下限，与阶段 2 的 Triton kernel 目标对照。
+5. **边界向量**：构造一行全零、一行常量、一行只有 `1e-7` 的权重，
+   观察 scale、码点和反量化结果，验证 `clamp_min` 与 FP16 下溢的行为。
+
+---
+
+## 11. 自测问题
 
 1. 为什么 decode 是 memory-bound，而 prefill 是 compute-bound？用算术强度解释。
 2. W8A16 为什么用不上 INT8 Tensor Core？它省的是什么？
@@ -708,7 +729,7 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 
 ---
 
-## 11. 代码地图与参考
+## 12. 代码地图与参考
 
 ### 11.1 当前相关代码（阶段 1 已实现）
 

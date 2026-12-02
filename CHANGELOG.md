@@ -5,6 +5,24 @@
 
 ---
 
+## 2026-12-02 — 学习文档整理与质量检查
+
+- `docs/README.md` 重写为**索引 + 阅读路线 + 文档约定 + 质量检查/逐篇简评**，
+  明确 9 篇的状态（✅ 已实现 / 📐 设计）与已知缺口
+- 统一文档头：LEARN_09 改为“学习篇 09”，补“对应代码 / 关联文档”；
+  LEARN_08 补对应代码与阶段状态
+- 补齐 05/07/08 缺失的「动手实验」小节；修正 LEARN_02 头部重复链接、
+  05/07/08 的章节编号
+- 同步测试/状态：LEARN_08 “100 个测试” → 109；TESTING 的 e2e “待建”
+  → `tests/e2e/`，补量化测试命令与 `check_quant_accuracy.py`；
+  LEARN_04 增加量化测试小节与共享 GPU 提示
+- 补量化数据入口：README 量化摘要、`BENCHMARK_MULTIMODEL.md` §6、
+  `PERFORMANCE.md` v3.5（显存/精度，不含吞吐收益）
+- 校验：19 个 Markdown、0 个本地断链；`ruff` 通过；CPU 98 passed；
+  全量 109 passed（`CUDA_VISIBLE_DEVICES=1`）
+
+---
+
 ## 2026-12-02 — 量化阶段 1：INT8 per-channel 权重（W8A16）
 
 - 新增 `qwen3/quant.py`：对称 INT8 per-channel 量化

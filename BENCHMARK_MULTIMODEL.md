@@ -58,3 +58,19 @@
 - 40GB 单卡：8B 宽裕，14B 极限，32B 不可行
 - 原始数据：`results/multimodel/*.json`
 
+## 6. 量化阶段 1（W8A16，补充）
+
+> 同一张卡（GPU1，与其它任务共享）、同一 75-token 固定文本；命令
+> `scripts/check_quant_accuracy.py`。原始数据：`results/quant_*.json`。
+> 注意：这不是吞吐压测，阶段 1 的目标是显存与精度；速度留给阶段 2 的
+> Triton dequant-GEMM。
+
+| 模型 | 常驻显存 BF16 → INT8 | 比例 | PPL 比 | logits cosine | top-1 / top-5 | 贪心一致 |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 1156.9 → 589.4 MiB | 0.510 | 0.995 | 0.99915 | 100% / 100% | 16/16 |
+| Qwen3-1.7B | 3301.7 → 1662.4 MiB | 0.503 | 0.994 | 0.99955 | 100% / 100% | 16/16 |
+| Qwen3-4B | 7692.2 → 3858.7 MiB | 0.502 | 1.007 | 0.99939 | 100% / 100% | 15/16 |
+| Qwen3-8B | 15642.6 → 7834.8 MiB | 0.501 | 0.991 | 0.99979 | 100% / 100% | 16/16 |
+
+实现与踩坑见 [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
+

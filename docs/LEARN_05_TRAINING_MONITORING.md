@@ -244,7 +244,21 @@ for step in range(num_steps):
 
 ---
 
-## 8. 测试
+## 8. 动手实验
+
+1. **观察快照随时间变化**：起一个 `server.py`，用 `bench_server.py --duration 60`
+   打流量，同时每 2s 调 `/metrics?format=json`，把 `waiting/running/kv.used_ratio`
+   画成三条曲线，看背压何时出现。
+2. **对比直接读 vs HTTP**：在训练脚本里分别用 `snapshot(engine)` 与
+   `requests.get("/metrics?format=json")` 采 100 次，比较延迟与字段差异。
+3. **JSONL 回放**：用 `append_snapshot()` 写 100 step，再用
+   `pandas.read_json(lines=True)` 读回，验证每 step 一行、字段不丢。
+4. **断开时的计数**：制造客户端断开（`curl` 超时），观察 `failed` 与 KV 归还
+   是否同步，确认监控不会把取消算成成功。
+
+---
+
+## 9. 测试
 
 `tests/unit/test_monitor.py`（5 个用例）：
 
@@ -258,7 +272,7 @@ for step in range(num_steps):
 
 ---
 
-## 9. 自测问题
+## 10. 自测问题
 
 1. 同进程监控为什么优先直接读 `engine`，而不是 HTTP？
 2. `waiting` 持续增长说明什么？训练侧应该怎么处理？
@@ -269,7 +283,7 @@ for step in range(num_steps):
 
 ---
 
-## 10. 代码地图
+## 11. 代码地图
 
 | 功能 | 位置 |
 |---|---|

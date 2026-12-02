@@ -38,6 +38,8 @@ unit（配置/状态机/池/调度/模板，CPU，快）
 | model | `tests/model/` | `gpu`/`slow` | GPU（或 CPU tiny） | 图/eager、缓存/全量、分块/整段是否等价 |
 | e2e | `tests/e2e/` | `gpu`+`slow` | 真实模型 + 子进程 | HTTP 契约（流式/错误码/断开）是否成立 |
 
+当前共 **109 个用例**（CPU 98 / GPU 11，2026-12-02 校验）；量化相关用例见 §3.5。
+
 **关键取舍**：
 
 - 上层测试（e2e）只测"契约"，不重复测数值（数值在 kernel/model 层）
@@ -79,6 +81,16 @@ def gpu_device() -> str:
 
 共享机器上 GPU 0 常被占满；测试自动落到空闲卡。`set_device` 同时修正
 Triton kernel 的当前设备（否则多卡会报 `cpu tensor?`，见学习篇 01 的教训）。
+
+注意：这个 fixture 只对**显式请求 `gpu_device`** 的用例生效；直接写
+`device="cuda"` 的 kernel 测试仍然用默认 cuda:0。共享机器上建议显式指定卡：
+
+```bash
+CUDA_VISIBLE_DEVICES=1 pytest -q
+```
+
+（2026-12-02 实测：GPU0 被其它任务占满时，不指定卡的 kernel 用例会报
+`CUBLAS_STATUS_NOT_INITIALIZED`，不是代码问题。）
 
 ### 2.3 微型模型与池工厂
 
@@ -165,6 +177,27 @@ def test_partial_hit_logits_match_full_prefill(tiny_model, kv_pool_factory):
 - 客户端断开 → 服务端清理
 
 **模式**：`subprocess` 起真实 server，用标准库 HTTP 客户端，验证外部可观测行为。
+
+### 3.5 量化：数值单测 + 真实模型门禁
+
+量化改动同时碰“数值”和“加载/显存”，测试分两层：
+
+| 用例 | 层 | 验证 |
+|---|---|---|
+| `tests/unit/test_quant.py` | unit（CPU，秒级） | per-channel 误差上界、全零行、QuantLinear/QuantEmbedding、tied 共享、显存比例、重复量化保护 |
+| `tests/model/test_quant_accuracy.py` | model（GPU+slow） | 0.6B 的 BF16 vs INT8：PPL 比、logits cosine、top-5、常驻显存门禁 |
+
+**模式**：先用微型随机权重把公式/模块锁死（CPU 可进 CI），再用真实
+checkpoint 锁端到端指标（没有 checkpoint 时 skip，不让 CI 依赖网络）。
+单独跑：
+
+```bash
+pytest tests/unit/test_quant.py -q
+TRITON_PTXAS_PATH=/data/hjt1/anaconda3/envs/cuda_learn/bin/ptxas \
+  pytest tests/model/test_quant_accuracy.py -q -s
+```
+
+更完整的显存/精度矩阵用 `scripts/check_quant_accuracy.py`（见学习篇 09 §7）。
 
 ---
 

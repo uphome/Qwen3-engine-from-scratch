@@ -116,7 +116,7 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
 ├── bench_server_sampling.py  # HTTP 服务端采样压测（旧）
 ├── profile_decode.py     # prefill/decode 步 kernel 时间剖析
 ├── integrations/         # 训练侧集成示例（GRPO 监控）
-├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成）
+├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成 / 量化精度门禁）
 ├── docs/                 # 学习文档（9 篇，结合代码逐段讲解）
 ├── BENCHMARK.md          # 0.6B 深度压测报告（自动生成）
 ├── BENCHMARK_MULTIMODEL.md   # 多模型完整压测（0.6B~8B）
@@ -139,7 +139,8 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
     ├── monitoring.py     # 训推同机监控快照（JSONL / HTTP JSON）
     ├── graph_runner.py   # CUDA Graph 图池（decode 整步捕获，2 的幂 bucket）
     ├── kernels/          # Triton kernels（paged attention / flash varlen）
-    └── weights.py        # safetensors 权重加载
+    ├── quant.py          # INT8 per-channel 量化（QuantLinear / QuantEmbedding / tied 共享）
+    └── weights.py        # safetensors 权重加载（支持 quant=int8）
 ```
 
 ## Benchmark
@@ -206,9 +207,20 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 > ③ 40GB 卡上 8B 很宽裕，14B 可跑但受限，32B 装不下；
 > ④ 原始数据：`results/multimodel/*.json`。
 
+### 量化阶段 1（W8A16，`--quant int8`）
+
+0.6B 实测：常驻显存 **1156.9 → 589.4 MiB（0.51x）**，PPL 比 **0.995**，
+logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整矩阵
+（显存均 0.50~0.51x、PPL 0.991~1.007）见
+[BENCHMARK_MULTIMODEL.md §6](BENCHMARK_MULTIMODEL.md) 与
+[docs/LEARN_09](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md) §7。
+
+> 阶段 1 只省显存，不追求速度（prefill 有反量化开销）；Triton dequant-GEMM
+> 是阶段 2。
+
 ## 文档
 
-- [docs/](docs/) — **学习文档（9 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理 / 量化实现
+- [docs/](docs/) — **学习文档（9 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理 / 量化实现；索引含阅读路线与质量检查
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
 - [BENCHMARK.md](BENCHMARK.md) — 压测报告（0.6B 引擎/HTTP/长稳）

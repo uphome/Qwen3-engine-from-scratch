@@ -1,10 +1,18 @@
-# LEARN_09：量化实现篇 —— INT8 per-channel 从公式到代码
+# 学习篇 09：量化实现 —— INT8 per-channel 从公式到代码
 
+> 对应代码：`qwen3/quant.py`、`qwen3/weights.py`、`main.py` / `server.py`
+> （`--quant`）、`tests/unit/test_quant.py`、`tests/model/test_quant_accuracy.py`、
+> `scripts/check_quant_accuracy.py`
+> 关联文档：[LEARN_08_QUANTIZATION.md](LEARN_08_QUANTIZATION.md)（原理篇）、
+> [LEARN_04_TESTING_BENCH.md](LEARN_04_TESTING_BENCH.md)（测试体系）、
+> [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)（量化实测汇总）
+>
 > 前置阅读：[LEARN_08_QUANTIZATION.md](LEARN_08_QUANTIZATION.md)（原理篇）。
 > 本篇讲**阶段 1 真正落地的代码**：只量化 Linear/Embedding 权重，
 > 前向时用 PyTorch 反量化回 BF16，再走原来的 GEMM。
 >
-> 状态（2026-12-02）：阶段 1 已实现并接入 CLI/Server；Triton 融合（阶段 2）未开始。
+> 状态（2026-12-02，commit `73585c5`）：阶段 1 已实现并接入 CLI/Server；
+> Triton 融合（阶段 2）未开始。
 
 ---
 
@@ -197,6 +205,7 @@ def forward(self, input_ids):
 
 ```python
 def quantize_model(model, mode="int8", *, quantize_embedding=True, quantize_lm_head=True):
+    config = getattr(model, "config", None)
     embed = model.model.embed_tokens
     lm_head = model.lm_head
     tied = config.tie_word_embeddings and lm_head.weight is embed.weight

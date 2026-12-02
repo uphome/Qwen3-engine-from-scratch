@@ -47,7 +47,9 @@ v3.1  RoPE 预计算表 + CUDA Graph 内查表（P0-1）
 v3.2  QKV/MLP 投影融合（P0-2）
 v3.3  GPU 采样（batch top-k + Triton Gumbel-max）
 v3.4  工程化：SSE/metrics/前缀缓存两阶段/chunked prefill/监控/压测体系
-      （功能版本；性能数据见 BENCHMARK.md / BENCHMARK_MULTIMODEL.md，当前）
+      （功能版本；性能数据见 BENCHMARK.md / BENCHMARK_MULTIMODEL.md）
+v3.5  量化阶段 1：INT8 per-channel 权重（常驻显存 0.50~0.51x；
+      精度见 LEARN_09，速度收益留待阶段 2 的 Triton dequant-GEMM）
 ```
 
 - **v0.x = 计算层未分页**（attention 仍走标准实现，分页只影响存储）
@@ -61,11 +63,14 @@ v3.4  工程化：SSE/metrics/前缀缓存两阶段/chunked prefill/监控/压�
   去掉每步图外 rotary_emb 与 cos/sin copy_）
 - **v3.2 = QKV/MLP 投影融合**（q/k/v 合并为 qkv_proj，gate/up 合并为
   gate_up_proj，减少小 GEMM 启动次数，不改变数学结果）
+- **v3.3 = GPU 采样**（batch topk + Triton kernel 完成 temperature/top-p/
+  Gumbel-max，B 个请求的采样启动次数从 ~8B 降到 2，支持请求级独立参数）
 - **v3.4 = 工程化代际**（SSE 流式、Prometheus 指标、前缀缓存（完全+部分）、
   chunked prefill、训推同机监控、完整压测体系）——不引入新的模型机制，
   性能收益见各专项文档与 BENCHMARK* 报告
-- **v3.3 = GPU 采样**（batch topk + Triton kernel 完成 temperature/top-p/
-  Gumbel-max，B 个请求的采样启动次数从 ~8B 降到 2，支持请求级独立参数）
+- **v3.5 = 量化阶段 1**（INT8 per-channel 权重 + PyTorch 反量化；显存
+  0.50~0.51x、精度基本不变；这一版**不追求吞吐**，阶段 2 再用 Triton
+  dequant-GEMM 拿带宽收益）
 
 ---
 
@@ -729,6 +734,27 @@ batch 摊薄后剩余是计算/启动开销，融合对所有 batch 都受益）
   decode **1.68 → 1.06 ms/tok（-36.9%）**
 - 该优化对服务端随机采样场景收益最大；greedy 路径继续直接 argmax，不受影响
 
+
+### v3.5 量化阶段 1（INT8 per-channel W8A16）
+
+> 这一版是**功能/显存版本，不是吞吐版本**：权重常驻显存减半，精度基本不变；
+> 反量化在 PyTorch 里做，decode 速度没有提升，prefill 还会略慢。
+> 详细实现与踩坑见 [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
+
+固定 75-token 文本，BF16 vs INT8（GPU1，与其它任务共享）：
+
+| 模型 | 常驻显存 BF16 → INT8 | 比例 | PPL 比 | logits cosine | 贪心一致 |
+|---|---:|---:|---:|---:|---:|
+| 0.6B | 1156.9 → 589.4 MiB | 0.510 | 0.995 | 0.99915 | 16/16 |
+| 1.7B | 3301.7 → 1662.4 MiB | 0.503 | 0.994 | 0.99955 | 16/16 |
+| 4B | 7692.2 → 3858.7 MiB | 0.502 | 1.007 | 0.99939 | 15/16 |
+| 8B | 15642.6 → 7834.8 MiB | 0.501 | 0.991 | 0.99979 | 16/16 |
+
+- 显存比例接近理论值 `1 / 2 ≈ 0.5`（INT8 1 字节 + FP16 scale ~0.03 字节/参数；
+  非量化层和 lm_head 的差异带来 0.50~0.51）。
+- 精度门禁：PPL 比 0.991~1.007、cosine ≥0.99915、top-1/top-5 100%。
+- prefill 耗时 1.09x~3.13x（反量化临时 BF16 权重 + 共享 GPU 争用），
+  不作为收益；阶段 2 的 Triton kernel 才会把“读 INT8”变成速度。
 
 ---
 

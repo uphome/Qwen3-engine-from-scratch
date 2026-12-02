@@ -7,7 +7,7 @@
 | 单元 / 逻辑 | `tests/unit/` | 无 | CPU，秒级，CI 必跑 |
 | Kernel 数值 | `tests/kernels/` | `gpu` | NVIDIA GPU + Triton |
 | 执行路径一致性 | `tests/model/` | `gpu` + `slow` | GPU（CUDA Graph 捕获） |
-| 端到端 / 压测 | 待建（W2+） | `gpu` / `slow` | GPU |
+| 端到端 / 压测 | `tests/e2e/`、`bench_*.py` | `gpu` / `slow` | GPU + 真实模型/子进程 |
 
 无 GPU 的环境会自动跳过 `gpu` 用例（conftest 钩子），CPU 子集可直接进 CI。
 
@@ -29,6 +29,16 @@ pytest -m "gpu and not slow" -q
 
 # 只跑某个文件
 pytest tests/unit/test_scheduler.py -v
+
+# 量化：CPU 单测 + 真实模型精度门禁（无 checkpoint 自动 skip）
+pytest tests/unit/test_quant.py -q
+TRITON_PTXAS_PATH=/data/hjt1/anaconda3/envs/cuda_learn/bin/ptxas \
+  pytest tests/model/test_quant_accuracy.py -q -s
+
+# 量化：BF16 vs INT8 全矩阵（显存 / PPL / logits / 生成一致性）
+TRITON_PTXAS_PATH=/data/hjt1/anaconda3/envs/cuda_learn/bin/ptxas \
+  python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
+  --device cuda:1 --json-out results/quant_0.6B.json
 ```
 
 **重要环境变量**（驱动只支持 CUDA <= 11.6，如 510.54 时必须设置，否则 Triton
@@ -71,6 +81,7 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 - **GPU 用例写 `gpu` marker**：CI 无 GPU，靠它跳过；不要靠 `if cuda` 分支静默跳过。
 - **真实数值对比优先**：kernel 改动对比 PyTorch 参考实现；执行路径改动对比 eager。
 - **测试不依赖网络**：不下载模型；需要权重时用微型随机模型（`tiny_model` fixture）。
+  真实模型门禁（如 `test_quant_accuracy.py`）只读本地 checkpoint，缺失时 skip。
 
 ## 压测工具
 
@@ -81,6 +92,7 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 | `scripts/make_bench_report.py` | 从 JSON 生成 `BENCHMARK.md` + 曲线图 | Markdown + PNG |
 | `scripts/bench_multimodel.py` | 一键编排多模型（引擎 + HTTP + 长稳） | `results/multimodel/*.json` |
 | `scripts/make_multimodel_report.py` | 生成 `BENCHMARK_MULTIMODEL.md` | Markdown |
+| `scripts/check_quant_accuracy.py` | BF16 vs INT8：显存/PPL/logits/生成一致性 | `results/quant_*.json` |
 
 复现（当前 `BENCHMARK.md` 数据）：
 
@@ -109,6 +121,12 @@ python scripts/bench_multimodel.py --models 0.6B,1.7B,4B,8B --device cuda:2 \
     --outdir results/multimodel
 python scripts/make_multimodel_report.py --summary results/multimodel/summary.json \
     --out BENCHMARK_MULTIMODEL.md
+
+# 6) 量化精度门禁（BF16 vs INT8，四模型矩阵）
+python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
+    --device cuda:1 --json-out results/quant_0.6B.json
+python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-8B \
+    --device cuda:1 --json-out results/quant_8B.json
 ```
 
 ## 后续（未完成项）

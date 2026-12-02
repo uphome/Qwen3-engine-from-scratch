@@ -4,8 +4,7 @@
 > （`Scheduler.add`）、`qwen3/batch.py`、`qwen3/model.py`、`qwen3/attention.py`、
 > `qwen3/paged_attention.py`、`tests/unit/test_prefix_cache.py`
 > 本篇同时包含**设计规格、实测数据与边界**（§7.6）；
-> 块池四态/不变量详解见 [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md)。、
-> [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md)（块池四态/COW/淘汰的逐状态讲解）
+> 块池四态/不变量详解见 [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md)（块池四态/COW/淘汰的逐状态讲解）。
 
 ---
 
