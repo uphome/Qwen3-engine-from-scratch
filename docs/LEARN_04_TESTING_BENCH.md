@@ -2,7 +2,9 @@
 
 > 对应代码：`tests/`、`pyproject.toml`、`.github/workflows/ci.yml`、
 > `bench_batched.py`、`bench_server.py`、`scripts/make_bench_report.py`
-> 关联文档：[TESTING.md](../TESTING.md)、[BENCHMARK.md](../BENCHMARK.md)
+> 关联文档：[TESTING.md](../TESTING.md)、
+> [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)（唯一口径）、
+> [BENCHMARK.md](../BENCHMARK.md)
 
 ---
 
@@ -354,7 +356,9 @@ windows.append({"t": round(elapsed, 1), "requests": len(snap),
 
 ## 7. 报告生成（`scripts/make_bench_report.py`）
 
-输入：`results/engine.json`、`results/server.json`、`results/stability.json`
+输入（标准口径，见 [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)）：
+`results/multimodel/engine_0.6B.json`、`server_0.6B.json`、`stability_0.6B.json`
+（或单独跑出的同口径 JSON）。
 
 输出：
 
@@ -408,7 +412,7 @@ ap.add_argument("--stability-json")
 1. **bench 缓存污染**：同一组 prompt 第二轮全部命中 → 清缓存
 2. **`--batch-sizes` 未参与池容量** → OOM
 3. **长稳窗口批量上报** → 窗口统计为空
-4. **TTFT 口径未注明** → 读者误以为 batch=1 的首包要 7 秒
+4. **TTFT 口径未注明** → 读者误以为 batch=1 的首包要数秒
 5. **测试文件同名**（`tests/unit/test_chunked_prefill.py` 与
    `tests/model/test_chunked_prefill.py`）→ pytest 导入冲突；
    重命名为 `_equiv`

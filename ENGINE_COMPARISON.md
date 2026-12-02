@@ -122,8 +122,8 @@ prefill 融合 + decode 工程优化（v2.1/v2.2）+ CUDA Graph 图池（v3.0）
 
 ## 3. 实测性能（历史快照：2026-08，v3.0）
 
-> 最新基准：0.6B 深度报告 [BENCHMARK.md](BENCHMARK.md)；
-> 多模型统一口径 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)。
+> 最新基准：唯一口径 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)；
+> 0.6B 明细 [BENCHMARK.md](BENCHMARK.md)；多模型 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)。
 
 > 环境：单卡 A100-40GB / CUDA 11.8 / PyTorch 2.2.2 / bf16 / 真实墙钟口径（synchronize）
 > 模型：Qwen3-0.6B（0.75B, 28 层, hidden=1024, Q heads=16, KV heads=8）

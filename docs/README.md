@@ -88,8 +88,9 @@
   阶段 2 实现后要把实测回填。
 - **02/06** 的块池/前缀缓存数据是历史压测结果；如果改了淘汰/COW 逻辑，
   必须重跑 `tests/unit/test_prefix_cache.py` 与 `bench_batched.py`。
-- 性能数字以 `BENCHMARK.md` / `BENCHMARK_MULTIMODEL.md` 为准，
-  学习文档只引用、不另造一套口径。
+- 性能数字以 [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md) 为唯一口径，
+  `BENCHMARK.md` / `BENCHMARK_MULTIMODEL.md` 都是它的切片，学习文档只引用、
+  不另造一套口径。
 
 ## 5. 维护清单（改代码时）
 
@@ -119,8 +120,9 @@ cat results/quant_*.json | head
 ## 6. 配套文档
 
 - [TESTING.md](../TESTING.md)：测试矩阵与复现命令
-- [BENCHMARK.md](../BENCHMARK.md)：0.6B 深度压测报告
-- [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)：多模型完整压测（0.6B~8B）+ 量化补充
+- [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)：压测唯一口径（硬件/负载/指标/复现）
+- [BENCHMARK.md](../BENCHMARK.md)：0.6B 标准明细（引擎/HTTP/长稳）
+- [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)：多模型标准报告（0.6B~8B）+ 量化补充
 - [CHANGELOG.md](../CHANGELOG.md)：工程变更记录
 - [ENGINE_COMPARISON.md](../ENGINE_COMPARISON.md)：与工业级引擎的差距与路线图
 - [PERFORMANCE.md](../PERFORMANCE.md)：版本性能演进（v0.1 → v3.5）

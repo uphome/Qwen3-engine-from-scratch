@@ -2,7 +2,8 @@
 
 > 对应代码：`bench_batched.py`、`bench_server.py`、`server.py`（`/metrics`）、
 > `qwen3/monitoring.py`、`scripts/make_bench_report.py`、`scripts/make_multimodel_report.py`
-> 关联数据：[BENCHMARK.md](../BENCHMARK.md)、[BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)
+> 关联数据：[BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)（唯一口径）、
+> [BENCHMARK.md](../BENCHMARK.md)、[BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)
 
 ---
 
@@ -84,7 +85,8 @@ decode_ms  = 所有 decode 步总时间
 
 **定义**：从请求"到达"到**第一个生成 token** 的时间。
 
-本项目有两种口径，必须区分：
+本项目的 TTFT 有两种**计时视角**，必须区分（负载口径是统一的，见
+[BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)）：
 
 | 场景 | 计时起点 | 代码 | 含义 |
 |---|---|---|---|
@@ -95,8 +97,8 @@ decode_ms  = 所有 decode 步总时间
 **为什么引擎压测的 TTFT 会很大**：
 
 32 个请求同时到达、batch=1 时，第 32 个请求要等前 31 个逐个 prefill：
-BENCHMARK.md 里 batch=1 的 TTFT p50 是 **7437ms**——这是真实的排队延迟，
-不是"引擎慢"。
+标准口径下 `BENCHMARK.md` 里 batch=1 的 TTFT p50 约 **4.5s**——这是真实的
+排队延迟，不是"引擎慢"。
 
 > 所以 `BENCHMARK.md` 顶部专门注明：TTFT 含离线排队，batch 越小越夸张。
 
@@ -284,19 +286,22 @@ error_rate = 失败请求数 / 总请求数
 | 项 | 说明 |
 |---|---|
 | 并发模型 | 离线同批到达 vs 在线固定并发 |
-| 输入长度分布 | 32-128 与 32-256 的 prefill 成本不同 |
+| 输入长度分布 | 例如 32-128 与 32-256 的 prefill 成本不同（本项目标准固定 32-128） |
 | 输出长度分布 | 16-64 与 32-128 的 decode 成本不同 |
 | 采样参数 | greedy vs temperature（影响生成长度） |
 | 是否 warmup | 首次 kernel 编译/图捕获会虚高延迟 |
 | 是否清缓存 | prefix cache 命中会虚高吞吐（bench 每轮清理） |
 | 同一张卡 | 多卡机器要固定 GPU，避免其他任务干扰 |
 
-本项目的两个报告就是不同口径：
+本项目只用一套标准（[BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)）：
 
-- `BENCHMARK.md`：0.6B，32 序列，input 32-256 / output 32-128
-- `BENCHMARK_MULTIMODEL.md`：32 序列，input 32-128 / output 16-64
+- 32 序列，input 32-128 / output 16-64
+- HTTP 每档 16 请求，并发 1/2/4/8，stream + max_tokens=64
+- 长稳 120s、并发 8
 
-**数字不可直接对比**（0.6B batch=8：683 vs 620）。
+`BENCHMARK.md`（0.6B 明细）与 `BENCHMARK_MULTIMODEL.md`（四模型）来自同一批
+标准 JSON，数字可直接对比。早期更长的负载（input 32-256 / output 32-128）
+只保留在 `results/` 作诊断，不再并列展示。
 
 ### 6.2 冷启动噪声
 
@@ -401,7 +406,7 @@ error_rate = 失败请求数 / 总请求数
 3. 为什么 p95 比平均值更能反映体验？
 4. `kv.used_ratio` 接近 1 时会发生什么？怎么提前发现？
 5. `waiting` 持续增长说明什么？训练/压测侧该怎么处理？
-6. 为什么 BENCHMARK.md 和 BENCHMARK_MULTIMODEL.md 的 batch=8 数字不同？
+6. 为什么引擎 batch=1 的 TTFT（约 4.5s）不能当成在线服务的首包延迟？
 7. 前缀缓存命中率怎么算？命中率高一定好吗？
 8. 单次 batch=32 的吞吐比其他档低，可能是哪些原因？
 

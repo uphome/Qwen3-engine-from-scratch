@@ -118,8 +118,9 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
 ├── integrations/         # 训练侧集成示例（GRPO 监控）
 ├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成 / 量化精度门禁）
 ├── docs/                 # 学习文档（9 篇，结合代码逐段讲解）
-├── BENCHMARK.md          # 0.6B 深度压测报告（自动生成）
-├── BENCHMARK_MULTIMODEL.md   # 多模型完整压测（0.6B~8B）
+├── BENCHMARK_STANDARD.md # 压测唯一口径（硬件/负载/指标/复现）
+├── BENCHMARK.md          # 0.6B 标准报告（自动生成）
+├── BENCHMARK_MULTIMODEL.md   # 多模型标准报告（0.6B~8B）
 ├── benchmark/            # 压测曲线（PNG）
 ├── results/              # 压测原始 JSON
 ├── tests/                # 正式测试（pytest，CPU/GPU 分层）
@@ -145,74 +146,77 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
 
 ## 压测命令
 
+标准口径见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)；下面的命令默认就是标准。
+
 ```bash
-# 环境前提：若 nvidia-smi 显示驱动 CUDA <= 11.6（如 510.54），Triton 自带
-# ptxas 12.3 生成的 cubin 加载失败，必须先指定兼容的旧 ptxas（见 PERFORMANCE.md）：
+# 环境前提：驱动 CUDA <= 11.6 时必须指定兼容 ptxas（见 PERFORMANCE.md）
 export TRITON_PTXAS_PATH=/data/hjt1/anaconda3/envs/cuda_learn/bin/ptxas
 
-# prefill 注意力默认走 vLLM 风格 varlen flash attention 融合 kernel（QWEN3_FLASH_ATTN=triton）
-# 关闭融合走标准实现（消融对比）：export QWEN3_FLASH_ATTN=pytorch
+# 一键四模型：引擎 + HTTP + 120s 长稳（参数已固化在标准里）
+python scripts/bench_multimodel.py --models 0.6B,1.7B,4B,8B \
+    --device cuda:2 --outdir results/multimodel
 
-# 基础吞吐测试
-python bench.py --model /path/to/Qwen3-0.6B --num-seqs 64
-
-# 带 profiler trace，定位 kernel 级瓶颈
-python bench.py --model /path/to/Qwen3-0.6B --profile --profile-output trace.json
-
-# prefill/decode 步 kernel 时间分布（--mode prefill 剖析融合 kernel）
-python profile_decode.py --model /path/to/Qwen3-0.6B --mode prefill --prompt-len 256
-
-# 连续批处理基准（batch 1..N 扫描；decode 默认走 CUDA Graph 图池）
-python bench_batched.py --model /path/to/Qwen3-0.6B --num-seqs 64 --max-batch 28 --warmup
-# 关闭 CUDA Graph（消融对比）：--no-graph 或 export QWEN3_CUDA_GRAPH=0
-python bench_batched.py --model /path/to/Qwen3-0.6B --batch-size 8 --no-graph
-
-# 单请求基准（bench.py 串行也走图，与 main.py 同路径）
-python bench.py --model /path/to/Qwen3-0.6B --num-seqs 64 --no-graph
-
-# 引擎压测：并发梯度 + TTFT/TPOT + JSON（报告用）
+# 单模型 0.6B：引擎（32 序列，input 32–128 / output 16–64）
 python bench_batched.py --model /path/to/Qwen3-0.6B --num-seqs 32 \
-    --batch-sizes 1,2,4,8,16,28 --warmup --json-out results/engine.json
+    --min-input-len 32 --max-input-len 128 --min-output-len 16 --max-output-len 64 \
+    --batch-sizes 1,2,4,8,16,32 --warmup --json-out results/engine.json
 
-# HTTP 压测：并发梯度 / 流式 TTFT / 错误率（先启动 server.py）
-python bench_server.py --url http://127.0.0.1:8000 --num-requests 32 \
+# HTTP（另开终端起 server；每档 16 请求、流式、max_tokens=64）
+python server.py --model /path/to/Qwen3-0.6B --port 8000 --batch-size 8
+python bench_server.py --url http://127.0.0.1:8000 --num-requests 16 \
     --concurrency 1,2,4,8 --max-tokens 64 --stream --json-out results/server.json
 
-# 长稳测试（每 30s 窗口统计）
-python bench_server.py --url http://127.0.0.1:8000 --duration 1800 \
+# 120s 长稳（并发 8）
+python bench_server.py --url http://127.0.0.1:8000 --duration 120 \
     --concurrency 8 --max-tokens 64 --stream --json-out results/stability.json
 
-# 生成压测报告（Markdown + 曲线图）
-python scripts/make_bench_report.py --engine-json results/engine.json \
-    --server-json results/server.json --stability-json results/stability.json \
+# 生成 0.6B 标准报告（与多模型报告同口径）
+python scripts/make_bench_report.py \
+    --engine-json results/multimodel/engine_0.6B.json \
+    --server-json results/multimodel/server_0.6B.json \
+    --stability-json results/multimodel/stability_0.6B.json \
     --out BENCHMARK.md --figdir benchmark
 ```
 
-已有指标：吞吐（tok/s）、延迟分布（p50/p95/p99）、VRAM 占用、Prefill/Decode 占比、算子级 CUDA 耗时排名。
+诊断 / 消融（**不属于标准口径，不参与横向对比**）：
+
+```bash
+# 串行吞吐 / profiler / kernel 时间分布
+python bench.py --model /path/to/Qwen3-0.6B --num-seqs 64
+python bench.py --model /path/to/Qwen3-0.6B --profile --profile-output trace.json
+python profile_decode.py --model /path/to/Qwen3-0.6B --mode prefill --prompt-len 256
+
+# 关闭 CUDA Graph 的消融
+python bench_batched.py --model /path/to/Qwen3-0.6B --batch-size 8 --no-graph
+```
+
+已有指标：吞吐（tok/s）、延迟分布（p50/p95/p99）、TTFT/TPOT、VRAM 占用、
+Prefill/Decode 占比、算子级 CUDA 耗时排名。
 
 ## 压测数据（A100 40GB / bf16 / GPU2）
 
-同一套引擎、同一张卡，但有两套负载口径，**不要直接混比**：
+**唯一口径**见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)：
+32 序列，input 32–128 / output 16–64；HTTP 每档 16 请求，并发 1/2/4/8；
+长稳 120s。README、BENCHMARK、BENCHMARK_MULTIMODEL 的数字全部来自这套标准，
+不再并列第二套口径。
 
-- **0.6B 深度**：32 序列，input 32–256 / output 32–128，batch 1→28
-- **多模型**：32 序列，input 32–128 / output 16–64，batch 1→32
-
-原始数据在 `results/`；完整报告见 [BENCHMARK.md](BENCHMARK.md)（0.6B 深度）
-和 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（0.6B~8B 全系）。
-采集时间：多模型 2026-11-30，0.6B 深度 2026-11，量化 2026-12-02。
+原始数据在 `results/multimodel/*.json`；完整报告见
+[BENCHMARK.md](BENCHMARK.md)（0.6B 明细）和
+[BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（0.6B~8B 全系）。
+采集时间：2026-11-30；量化数据 2026-12-02。
 
 ### 1. 引擎吞吐（tok/s，CUDA Graph decode）
 
-| 模型 | 显存 | b=1 | b=4 | b=8 | b=16 | b=32 | b=32 decode |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 2.1 GB | 162 | 384 | 620 | 991 | **2226** | 0.32 ms/tok |
-| Qwen3-1.7B | 4.1 GB | 125 | 374 | 586 | 882 | 1891 | 0.40 ms/tok |
-| Qwen3-4B | 7.7 GB | 77 | 238 | 387 | 499 | 1154 | 0.64 ms/tok |
-| Qwen3-8B | 16.0 GB | 56 | 182 | 300 | 450 | 836 | 0.87 ms/tok |
+| 模型 | 显存 | b=1 | b=2 | b=4 | b=8 | b=16 | b=32 | b=32 decode |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 2.1 GB | 162.0 | 252.2 | 384.3 | 619.9 | 991.0 | **2226.4** | 0.32 ms/tok |
+| Qwen3-1.7B | 4.1 GB | 124.8 | 221.3 | 373.9 | 585.9 | 882.2 | 1890.8 | 0.40 ms/tok |
+| Qwen3-4B | 7.7 GB | 77.3 | 138.5 | 238.4 | 387.2 | 499.2 | 1154.1 | 0.64 ms/tok |
+| Qwen3-8B | 16.0 GB | 55.9 | 102.8 | 182.3 | 299.7 | 450.2 | 835.5 | 0.87 ms/tok |
 
 > 吞吐随模型增大近似按权重带宽下降；8B 在 40GB 单卡上仍很宽裕，14B 可跑但受限，32B bf16 装不下。
 
-### 2. HTTP 服务（流式，并发 8，max_tokens=64）
+### 2. HTTP 服务（流式，并发 8，每档 16 请求，max_tokens=64）
 
 | 模型 | QPS | tok/s | TTFT p50 | 错误率 |
 |---|---:|---:|---:|---:|
@@ -230,28 +234,28 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 | Qwen3-4B | 704 | 0 | 375.1 | 205.0 ms | 1375 ms |
 | Qwen3-8B | 544 | 0 | 231.9 | 304.0 ms | 1801 ms |
 
-### 4. 0.6B 深度（引擎，32 序列，input 32–256 / output 32–128）
+### 4. 0.6B 标准明细（引擎，32 序列，input 32–128 / output 16–64）
 
 | Batch | 吞吐 | TTFT p50 | TTFT p95 | TPOT | Decode | Lat p95 |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 158.1 tok/s | 7437 ms | 14500 ms | 5.86 ms | 5.86 ms/tok | 15.03 s |
-| 2 | 256.1 tok/s | 4209 ms | 8551 ms | 3.47 ms | 3.47 ms/tok | 9.25 s |
-| 4 | 444.7 tok/s | 2295 ms | 4837 ms | 1.84 ms | 1.84 ms/tok | 5.48 s |
-| 8 | 683.3 tok/s | 1070 ms | 2756 ms | 1.10 ms | 1.10 ms/tok | 3.43 s |
-| 16 | 1025.4 tok/s | 108 ms | 1494 ms | 0.72 ms | 0.72 ms/tok | 2.26 s |
-| 28 | **1592.8 tok/s** | 168 ms | 605 ms | 0.51 ms | 0.50 ms/tok | 1.35 s |
+| 1 | 162.0 tok/s | 4542.6 ms | 8242.2 ms | 5.42 ms | 5.42 ms/tok | 8.58 s |
+| 2 | 252.2 tok/s | 2861.3 ms | 5180.1 ms | 3.19 ms | 3.19 ms/tok | 5.62 s |
+| 4 | 384.3 tok/s | 1824.5 ms | 3338.9 ms | 1.68 ms | 1.67 ms/tok | 3.69 s |
+| 8 | 619.9 tok/s | 899.6 ms | 1890.5 ms | 0.95 ms | 0.94 ms/tok | 2.22 s |
+| 16 | 991.0 tok/s | 102.4 ms | 975.4 ms | 0.59 ms | 0.59 ms/tok | 1.41 s |
+| 32 | **2226.4 tok/s** | 161.4 ms | 161.4 ms | 0.33 ms | 0.32 ms/tok | 0.65 s |
 
 > 引擎压测的 TTFT 含离线排队（所有请求同时到达），batch 越小排队越长；
 > HTTP 压测的 TTFT 才是真实并发首包。
 
-### 5. 0.6B HTTP 并发梯度（流式，max_tokens=64）
+### 5. 0.6B HTTP 并发梯度（流式，每档 16 请求，max_tokens=64）
 
 | 并发 | QPS | tok/s | TTFT p50 | TTFT p95 | Lat p95 | 错误率 |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 2.06 | 131.8 | 42.7 ms | 60.3 ms | 501 ms | 0.0% |
-| 2 | 3.52 | 225.4 | 49.4 ms | 77.8 ms | 590 ms | 0.0% |
-| 4 | 6.19 | 395.9 | 91.1 ms | 112.9 ms | 683 ms | 0.0% |
-| 8 | 10.45 | 668.5 | 88.1 ms | 115.0 ms | 790 ms | 0.0% |
+| 1 | 1.97 | 125.8 | 46.2 ms | 68.0 ms | 538 ms | 0.0% |
+| 2 | 3.32 | 212.3 | 70.0 ms | 103.1 ms | 623 ms | 0.0% |
+| 4 | 5.97 | 382.3 | 78.8 ms | 104.0 ms | 675 ms | 0.0% |
+| 8 | 9.61 | 615.1 | 141.8 ms | 176.9 ms | 869 ms | 0.0% |
 
 ### 6. 量化阶段 1（W8A16，`--quant int8`）
 
@@ -269,8 +273,9 @@ logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整
 - [docs/](docs/) — **学习文档（9 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理 / 量化实现；索引含阅读路线与质量检查
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
-- [BENCHMARK.md](BENCHMARK.md) — 压测报告（0.6B 引擎/HTTP/长稳）
-- [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) — 多模型完整压测（0.6B/1.7B/4B/8B）
+- [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) — **压测唯一口径**（硬件/负载/指标/复现）
+- [BENCHMARK.md](BENCHMARK.md) — 0.6B 标准明细（引擎/HTTP/长稳）
+- [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) — 多模型标准报告（0.6B/1.7B/4B/8B）
 - [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) — 与工业级引擎的差距与路线图
 - [PERFORMANCE.md](PERFORMANCE.md) — 版本性能演进
 

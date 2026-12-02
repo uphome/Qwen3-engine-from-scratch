@@ -1,6 +1,8 @@
 # 多模型压测报告（BENCHMARK_MULTIMODEL）
 
 > 同一张卡（A100 40GB，GPU2）、同一套引擎、同一负载口径。
+> **口径**：[BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) 标准：
+> 32 序列，input 32–128 / output 16–64；HTTP 每档 16 请求；长稳 120s。
 > 由 `scripts/bench_multimodel.py` 采集，`make_multimodel_report.py` 生成。
 
 ## 1. 模型概览
@@ -21,7 +23,7 @@
 | Qwen3-4B | 77 tok/s<br>11.9 ms/tok | 138 tok/s<br>6.2 ms/tok | 238 tok/s<br>3.3 ms/tok | 387 tok/s<br>1.8 ms/tok | 499 tok/s<br>1.2 ms/tok | 1154 tok/s<br>0.6 ms/tok |
 | Qwen3-8B | 56 tok/s<br>16.8 ms/tok | 103 tok/s<br>8.6 ms/tok | 182 tok/s<br>4.5 ms/tok | 300 tok/s<br>2.5 ms/tok | 450 tok/s<br>1.6 ms/tok | 836 tok/s<br>0.9 ms/tok |
 
-## 3. HTTP 服务（流式，并发 1→8，max_tokens=64）
+## 3. HTTP 服务（流式，并发 1→8，每档 16 请求，max_tokens=64）
 
 | 模型 | 并发 | QPS | tok/s | TTFT p50 | 错误率 |
 |---|---:|---:|---:|---:|---:|
@@ -60,17 +62,13 @@
 
 ## 6. 量化阶段 1（W8A16，补充）
 
-> 同一张卡（GPU1，与其它任务共享）、同一 75-token 固定文本；命令
-> `scripts/check_quant_accuracy.py`。原始数据：`results/quant_*.json`。
-> 注意：这不是吞吐压测，阶段 1 的目标是显存与精度；速度留给阶段 2 的
-> Triton dequant-GEMM。
+> 同一 75-token 固定文本，BF16 vs INT8；阶段 1 只省显存、不追求速度（prefill 有反量化开销）。
+> 实现与踩坑见 [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
 
-| 模型 | 常驻显存 BF16 → INT8 | 比例 | PPL 比 | logits cosine | top-1 / top-5 | 贪心一致 |
-|---|---:|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 1156.9 → 589.4 MiB | 0.510 | 0.995 | 0.99915 | 100% / 100% | 16/16 |
-| Qwen3-1.7B | 3301.7 → 1662.4 MiB | 0.503 | 0.994 | 0.99955 | 100% / 100% | 16/16 |
-| Qwen3-4B | 7692.2 → 3858.7 MiB | 0.502 | 1.007 | 0.99939 | 100% / 100% | 15/16 |
-| Qwen3-8B | 15642.6 → 7834.8 MiB | 0.501 | 0.991 | 0.99979 | 100% / 100% | 16/16 |
-
-实现与踩坑见 [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
+| 模型 | 常驻显存 BF16 → INT8 | 比例 | PPL 比 | logits cosine | 贪心一致 |
+|---|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 1156.9 → 589.4 MiB | 0.510 | 0.995 | 0.99915 | 16/16 |
+| Qwen3-1.7B | 3301.7 → 1662.4 MiB | 0.503 | 0.994 | 0.99955 | 16/16 |
+| Qwen3-4B | 7692.2 → 3858.7 MiB | 0.502 | 1.007 | 0.99939 | 15/16 |
+| Qwen3-8B | 15642.6 → 7834.8 MiB | 0.501 | 0.991 | 0.99979 | 16/16 |
 

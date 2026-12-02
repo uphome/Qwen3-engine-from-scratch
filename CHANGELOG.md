@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-02 — 统一压测标准
+
+- 新增 `BENCHMARK_STANDARD.md`：硬件/负载/指标/复现的唯一口径
+  - 引擎：32 序列，input 32–128 / output 16–64，batch 1/2/4/8/16/32
+  - HTTP：每档 16 请求，并发 1/2/4/8，stream，max_tokens=64
+  - 长稳：120s，并发 8
+- `BENCHMARK.md` 改为标准口径下的 0.6B 明细（由
+  `results/multimodel/{engine,server,stability}_0.6B.json` 生成），
+  与 `BENCHMARK_MULTIMODEL.md` 可直接对比
+- README 删除“两套口径并列”的表，全部改用标准数据；0.6B 明细更新为
+  b=1/2/4/8/16/32，HTTP 梯度改为每档 16 请求
+- TESTING / LEARN_04 / LEARN_07 同步标准参数、复现命令与“唯一口径”说明；
+  早期长负载（input 32–256 / output 32–128）只留作历史诊断
+- 数据未重跑：直接复用 2026-11-30 的四模型标准 JSON，避免在共享 GPU 上
+  产生新的争用噪声
+- 报告生成脚本同步标准头（`make_bench_report.py`）与量化节
+  （`make_multimodel_report.py`），重新生成不会丢口径说明
+
+---
+
 ## 2026-12-02 — README 补充压测数据
 
 - README 新增「压测数据」：多模型引擎吞吐（b=1/4/8/16/32）、

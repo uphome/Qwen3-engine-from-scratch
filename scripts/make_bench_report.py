@@ -219,6 +219,11 @@ def main():
 
     lines = ["# 压测报告（BENCHMARK）", "",
              "> 由 `scripts/make_bench_report.py` 从压测 JSON 自动生成。",
+             ">",
+             "> **口径**：[BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) 标准下的",
+             "> 0.6B 明细（32 序列，input 32–128 / output 16–64；HTTP 每档 16 请求）。",
+             "> 与 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) 使用同一套标准，",
+             "> 数字可直接对比。",
              ""]
     if engine:
         lines += md_engine(engine)

@@ -94,26 +94,29 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 | `scripts/make_multimodel_report.py` | 生成 `BENCHMARK_MULTIMODEL.md` | Markdown |
 | `scripts/check_quant_accuracy.py` | BF16 vs INT8：显存/PPL/logits/生成一致性 | `results/quant_*.json` |
 
-复现（当前 `BENCHMARK.md` 数据）：
+复现（标准见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)；下面是单模型
+0.6B 的调试路径，写入 `results/engine.json` 等）：
 
 ```bash
 # 1) 引擎
 python bench_batched.py --model /data/hjt1/Qwen3-0.6B --num-seqs 32 \
-    --min-input-len 32 --max-input-len 256 --min-output-len 32 --max-output-len 128 \
-    --batch-sizes 1,2,4,8,16,28 --warmup --json-out results/engine.json
+    --min-input-len 32 --max-input-len 128 --min-output-len 16 --max-output-len 64 \
+    --batch-sizes 1,2,4,8,16,32 --warmup --json-out results/engine.json
 
 # 2) HTTP（另开终端启动 server.py）
 python server.py --model /data/hjt1/Qwen3-0.6B --port 8767 --batch-size 8
-python bench_server.py --url http://127.0.0.1:8767 --num-requests 32 \
+python bench_server.py --url http://127.0.0.1:8767 --num-requests 16 \
     --concurrency 1,2,4,8 --max-tokens 64 --stream --json-out results/server.json
 
 # 3) 长稳（120s 示例；正式可 1800s）
 python bench_server.py --url http://127.0.0.1:8767 --duration 120 \
     --concurrency 8 --max-tokens 64 --stream --json-out results/stability.json
 
-# 4) 报告
-python scripts/make_bench_report.py --engine-json results/engine.json \
-    --server-json results/server.json --stability-json results/stability.json \
+# 4) 报告（当前 BENCHMARK.md 由多模型标准 JSON 的 0.6B 切片生成）
+python scripts/make_bench_report.py \
+    --engine-json results/multimodel/engine_0.6B.json \
+    --server-json results/multimodel/server_0.6B.json \
+    --stability-json results/multimodel/stability_0.6B.json \
     --out BENCHMARK.md --figdir benchmark
 
 # 5) 多模型完整压测（0.6B/1.7B/4B/8B，一键编排 + 报告）

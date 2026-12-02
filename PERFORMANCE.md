@@ -102,8 +102,8 @@ v3.5  量化阶段 1：INT8 per-channel 权重（常驻显存 0.50~0.51x；
 ### 2.2 连续批处理（bench_batched.py，GPU 空闲）
 
 v3.0 实测（**历史口径**：64 序列，input [32,128], output [16,64], greedy，
-decode 走 CUDA Graph；当前统一口径见 [BENCHMARK.md](BENCHMARK.md) /
-[BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)）：
+decode 走 CUDA Graph；当前统一口径见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) /
+[BENCHMARK.md](BENCHMARK.md) / [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)）：
 
 | Mode | Batch | Throughput | Decode | vs serial |
 |---|---|---|---|---|

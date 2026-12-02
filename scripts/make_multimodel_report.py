@@ -8,7 +8,9 @@
 """
 
 import argparse
+import glob
 import json
+import os
 
 # 权重 + 图池的实测显存（来自各模型冒烟）
 VRAM = {"0.6B": "2.1 GB", "1.7B": "4.1 GB", "4B": "7.7 GB", "8B": "16.0 GB"}
@@ -26,6 +28,8 @@ def main():
     names = [k for k in ("0.6B", "1.7B", "4B", "8B") if k in data]
     lines = ["# 多模型压测报告（BENCHMARK_MULTIMODEL）", "",
              "> 同一张卡（A100 40GB，GPU2）、同一套引擎、同一负载口径。",
+             "> **口径**：[BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) 标准：",
+             "> 32 序列，input 32–128 / output 16–64；HTTP 每档 16 请求；长稳 120s。",
              "> 由 `scripts/bench_multimodel.py` 采集，`make_multimodel_report.py` 生成。", ""]
 
     # ---- 1. 模型与显存 ----
@@ -54,7 +58,7 @@ def main():
     lines.append("")
 
     # ---- 3. HTTP：并发扫描 ----
-    lines += ["## 3. HTTP 服务（流式，并发 1→8，max_tokens=64）", "",
+    lines += ["## 3. HTTP 服务（流式，并发 1→8，每档 16 请求，max_tokens=64）", "",
               "| 模型 | 并发 | QPS | tok/s | TTFT p50 | 错误率 |",
               "|---|---:|---:|---:|---:|---:|"]
     for n in names:
@@ -84,6 +88,32 @@ def main():
               "- 吞吐随模型增大近似按权重带宽下降；decode 图路径对小模型收益最大",
               "- 40GB 单卡：8B 宽裕，14B 极限，32B 不可行",
               "- 原始数据：`results/multimodel/*.json`", ""]
+
+    # ---- 6. 量化阶段 1（同一份报告里补齐，避免再维护一份口径）----
+    quant_rows = []
+    for path in sorted(glob.glob("results/quant_*.json")):
+        try:
+            q = json.load(open(path))
+            m = os.path.basename(path)[len("quant_"):-len(".json")]
+            quant_rows.append((m, q))
+        except Exception:
+            continue
+    if quant_rows:
+        lines += ["## 6. 量化阶段 1（W8A16，补充）", "",
+                  "> 同一 75-token 固定文本，BF16 vs INT8；阶段 1 只省显存、"
+                  "不追求速度（prefill 有反量化开销）。",
+                  "> 实现与踩坑见 [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md]"
+                  "(docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。", "",
+                  "| 模型 | 常驻显存 BF16 → INT8 | 比例 | PPL 比 | logits cosine | 贪心一致 |",
+                  "|---|---:|---:|---:|---:|---:|"]
+        for m, q in quant_rows:
+            fp = q["footprint_mib"]
+            gm = q.get("gen_tokens", 0) * q.get("gen_match", 0)
+            lines.append(
+                f"| Qwen3-{m} | {fp['bf16']:.1f} → {fp['int8']:.1f} MiB | "
+                f"{fp['ratio']:.3f} | {q['ppl_ratio']:.3f} | "
+                f"{q['logits_cosine']:.5f} | {gm:.0f}/{q.get('gen_tokens', 0)} |")
+        lines.append("")
 
     with open(args.out, "w") as f:
         f.write("\n".join(lines) + "\n")
