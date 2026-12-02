@@ -150,9 +150,21 @@ python scripts/make_bench_report.py \
 ## 6. 历史口径（不再用于对比）
 
 早期 `BENCHMARK.md` 曾使用另一套更长的负载（32 序列，input 32–256 /
-output 32–128；HTTP 每档 32 请求），原始数据在 `results/engine.json`、
-`results/server.json`、`results/stability.json`。它适合观察长 prompt / 长输出
-下的行为，但**不与标准表并列**；需要时单独跑、单独标注。
+output 32–128；HTTP 每档 32 请求），原始数据在
+`results/legacy/engine_deep.json`、`server_deep.json`、`stability_deep.json`。
+它适合观察长 prompt / 长输出下的行为，但**不与标准表并列**；需要时单独跑、
+单独标注。数据地图见 [results/README.md](results/README.md)。
+
+## 7. 文档中的数据分类
+
+| 类型 | 位置 | 能否横向比较 |
+|---|---|---|
+| **标准吞吐/延迟** | README「压测数据」、[BENCHMARK.md](BENCHMARK.md)、[BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)、LEARN_04/07 的示例 | ✅ 可以，全部同一口径 |
+| **专项测量** | LEARN_02 §7.6 前缀缓存、LEARN_09 §7 量化、LEARN_05 监控 | ❌ 各有一组固定条件，只和自身前后对比 |
+| **历史版本演进** | [PERFORMANCE.md](PERFORMANCE.md)、[ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) §3、CHANGELOG、`results/legacy/` | ❌ 口径随版本不同，只解释“当时改了什么” |
+| **原始数据** | `results/multimodel/`（标准）、`results/quant_*.json`（量化）、`results/legacy/`（历史） | 按目录区分 |
+
+> 一句话：**只有第一类能横向比**；其余引用时必须写明“专项/历史口径”。
 
 量化阶段 1 不改变本标准的吞吐口径；显存/精度矩阵见
 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) §6 与

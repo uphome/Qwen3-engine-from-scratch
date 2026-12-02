@@ -1,5 +1,12 @@
 # 性能记录
 
+> **本文是版本性能演进，不是当前压测标准。** 各版本表格的序列数、输入/输出
+> 长度和实验目的随版本不同（如 64 序列、16 序列、单请求），只用于解释
+> "这个版本改了什么、当时观察到什么"，**不要与当前标准横向比较**。
+> 当前唯一口径见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)，
+> 0.6B / 多模型表见 [BENCHMARK.md](BENCHMARK.md) /
+> [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)。
+
 > 测试环境: NVIDIA A100-PCIE-40GB / CUDA 11.8 / PyTorch 2.2.2 / bfloat16
 > 测试模型: Qwen3-0.6B (751M params, 28 layers, hidden=1024, Q heads=16, KV heads=8)
 > 计时口径: **真实墙钟**（perf_counter + torch.cuda.synchronize），端到端用户感知延迟

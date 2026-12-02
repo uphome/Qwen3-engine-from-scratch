@@ -301,7 +301,7 @@ error_rate = 失败请求数 / 总请求数
 
 `BENCHMARK.md`（0.6B 明细）与 `BENCHMARK_MULTIMODEL.md`（四模型）来自同一批
 标准 JSON，数字可直接对比。早期更长的负载（input 32-256 / output 32-128）
-只保留在 `results/` 作诊断，不再并列展示。
+只保留在 `results/legacy/` 作诊断，不再并列展示。
 
 ### 6.2 冷启动噪声
 
@@ -371,7 +371,7 @@ error_rate = 失败请求数 / 总请求数
 
 ## 8. 常见误区清单（10 条）
 
-1. **把包含排队的 TTFT 当成"首包慢"**（引擎压测 batch=1 的 TTFT 7s 是排队）
+1. **把包含排队的 TTFT 当成"首包慢"**（引擎压测 batch=1 的 TTFT 约 4.5s 是排队）
 2. **用串行吞吐对比并发吞吐**（不同负载）
 3. **把 decode ms/tok 和 TPOT 混用**（分母不同）
 4. **跨报告直接对比数字**（输入/输出长度不同）
@@ -394,8 +394,8 @@ error_rate = 失败请求数 / 总请求数
    （清空池 vs 复用），对比 `hit_blocks`、TTFT 与 tok/s，验证收益不是噪声。
 4. **制造 503**：把 `--kv-ratio` 调小或把并发拉高，观察 `error_rate` 与
    `kv.used_ratio` 的关系；确认客户端重试不会把失败算成成功。
-5. **读 JSON**：用 `jq` 把 `results/server.json` 的 `levels[]` 摊平，手算一遍
-   QPS / TPOT / p95，和报告里的数字对上。
+5. **读 JSON**：用 `jq` 把 `results/multimodel/server_0.6B.json` 的 `results[]`
+   摊平，手算一遍 QPS / TPOT / p95，和报告里的数字对上。
 
 ---
 

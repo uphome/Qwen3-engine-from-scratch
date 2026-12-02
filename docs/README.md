@@ -56,7 +56,7 @@
 
 | 检查项 | 结果 |
 |---|---|
-| Markdown 本地链接 | 19 个 `.md`，**0 个断链** |
+| Markdown 本地链接 | 21 个 `.md`，**0 个断链** |
 | 测试数量/状态 | 109 个用例（CPU 98 / GPU 11），与 TESTING/LEARN_04 一致 |
 | 量化数据 | 0.6B/1.7B/4B/8B 的 `results/quant_*.json` 与 README/LEARN_09/BENCHMARK_MULTIMODEL/PERFORMANCE 一致 |
 | 代码引用 | `quant.py`、`weights.py`、`--quant`、测试文件均存在 |
@@ -123,6 +123,7 @@ cat results/quant_*.json | head
 - [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md)：压测唯一口径（硬件/负载/指标/复现）
 - [BENCHMARK.md](../BENCHMARK.md)：0.6B 标准明细（引擎/HTTP/长稳）
 - [BENCHMARK_MULTIMODEL.md](../BENCHMARK_MULTIMODEL.md)：多模型标准报告（0.6B~8B）+ 量化补充
+- [results/README.md](../results/README.md)：压测数据地图（标准 / legacy 分类）
 - [CHANGELOG.md](../CHANGELOG.md)：工程变更记录
 - [ENGINE_COMPARISON.md](../ENGINE_COMPARISON.md)：与工业级引擎的差距与路线图
 - [PERFORMANCE.md](../PERFORMANCE.md)：版本性能演进（v0.1 → v3.5）

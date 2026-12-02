@@ -555,6 +555,9 @@ def evict_cache_for(self, need):
 ## 7.6 规格：实测数据、指标与边界
 
 > 本节是"规格/数据"视角；上面的章节是"代码/实现"视角。
+> 这里的数字是**前缀缓存专项测量**（固定 prompt、冷/热对比），
+> 不属于 [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md) 的吞吐标准，
+> 不与多模型表横向比较。
 
 ### 7.6.1 实测（Qwen3-0.6B / A100）
 

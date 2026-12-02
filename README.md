@@ -122,7 +122,7 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
 ├── BENCHMARK.md          # 0.6B 标准报告（自动生成）
 ├── BENCHMARK_MULTIMODEL.md   # 多模型标准报告（0.6B~8B）
 ├── benchmark/            # 压测曲线（PNG）
-├── results/              # 压测原始 JSON
+├── results/              # 压测数据（multimodel 标准 / quant / legacy，见 results/README.md）
 ├── tests/                # 正式测试（pytest，CPU/GPU 分层）
 └── qwen3/                # 核心模型
     ├── config.py         # Qwen3Config — 纯数据类
@@ -159,16 +159,16 @@ python scripts/bench_multimodel.py --models 0.6B,1.7B,4B,8B \
 # 单模型 0.6B：引擎（32 序列，input 32–128 / output 16–64）
 python bench_batched.py --model /path/to/Qwen3-0.6B --num-seqs 32 \
     --min-input-len 32 --max-input-len 128 --min-output-len 16 --max-output-len 64 \
-    --batch-sizes 1,2,4,8,16,32 --warmup --json-out results/engine.json
+    --batch-sizes 1,2,4,8,16,32 --warmup --json-out results/debug/engine_0.6B.json
 
 # HTTP（另开终端起 server；每档 16 请求、流式、max_tokens=64）
 python server.py --model /path/to/Qwen3-0.6B --port 8000 --batch-size 8
 python bench_server.py --url http://127.0.0.1:8000 --num-requests 16 \
-    --concurrency 1,2,4,8 --max-tokens 64 --stream --json-out results/server.json
+    --concurrency 1,2,4,8 --max-tokens 64 --stream --json-out results/debug/server_0.6B.json
 
 # 120s 长稳（并发 8）
 python bench_server.py --url http://127.0.0.1:8000 --duration 120 \
-    --concurrency 8 --max-tokens 64 --stream --json-out results/stability.json
+    --concurrency 8 --max-tokens 64 --stream --json-out results/debug/stability_0.6B.json
 
 # 生成 0.6B 标准报告（与多模型报告同口径）
 python scripts/make_bench_report.py \
@@ -276,6 +276,7 @@ logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整
 - [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) — **压测唯一口径**（硬件/负载/指标/复现）
 - [BENCHMARK.md](BENCHMARK.md) — 0.6B 标准明细（引擎/HTTP/长稳）
 - [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) — 多模型标准报告（0.6B/1.7B/4B/8B）
+- [results/README.md](results/README.md) — 压测数据地图（标准 / legacy）
 - [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) — 与工业级引擎的差距与路线图
 - [PERFORMANCE.md](PERFORMANCE.md) — 版本性能演进
 

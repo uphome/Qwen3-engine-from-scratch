@@ -122,6 +122,7 @@ prefill 融合 + decode 工程优化（v2.1/v2.2）+ CUDA Graph 图池（v3.0）
 
 ## 3. 实测性能（历史快照：2026-08，v3.0）
 
+> **以下数字是历史快照（64 序列），只说明当时的优化效果，不与当前标准横向比较。**
 > 最新基准：唯一口径 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)；
 > 0.6B 明细 [BENCHMARK.md](BENCHMARK.md)；多模型 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)。
 

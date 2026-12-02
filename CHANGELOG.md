@@ -22,6 +22,10 @@
   产生新的争用噪声
 - 报告生成脚本同步标准头（`make_bench_report.py`）与量化节
   （`make_multimodel_report.py`），重新生成不会丢口径说明
+- 数据分层：`results/legacy/` 收纳旧口径 JSON；新增 `results/README.md`
+  数据地图；单模型调试输出改到 `results/debug/`
+- `BENCHMARK_STANDARD.md` 增加「文档中的数据分类」：标准 / 专项 / 历史 / 原始，
+  明确只有标准类可横向比较
 
 ---
 
