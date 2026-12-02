@@ -143,7 +143,7 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
     └── weights.py        # safetensors 权重加载（支持 quant=int8）
 ```
 
-## Benchmark
+## 压测命令
 
 ```bash
 # 环境前提：若 nvidia-smi 显示驱动 CUDA <= 11.6（如 510.54），Triton 自带
@@ -190,24 +190,70 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 
 已有指标：吞吐（tok/s）、延迟分布（p50/p95/p99）、VRAM 占用、Prefill/Decode 占比、算子级 CUDA 耗时排名。
 
-## 多模型单卡验证（A100 40GB / bf16 / GPU2）
+## 压测数据（A100 40GB / bf16 / GPU2）
 
-同一套引擎零代码改动跑 Qwen3 全系（dense）。统一口径（**32 序列**，batch 8/32）：
-详见 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（引擎/HTTP/长稳完整报告）。
+同一套引擎、同一张卡，但有两套负载口径，**不要直接混比**：
 
-| 模型 | 层数/hidden/heads | 显存（权重+图池） | batch=8 | batch=32 | batch=32 decode |
-|---|---|---:|---:|---:|---:|
-| Qwen3-0.6B | 28 / 1024 / 16 | 2.1 GB | **620 tok/s** | **2226 tok/s** | 0.3 ms/tok |
-| Qwen3-1.7B | 28 / 2048 / 16 | 4.1 GB | 586 tok/s | 1891 tok/s | 0.4 ms/tok |
-| Qwen3-4B | 36 / 2560 / 32 | 7.7 GB | 387 tok/s | 1154 tok/s | 0.6 ms/tok |
-| Qwen3-8B | 36 / 4096 / 32 | 16.0 GB | 300 tok/s | 836 tok/s | 0.9 ms/tok |
+- **0.6B 深度**：32 序列，input 32–256 / output 32–128，batch 1→28
+- **多模型**：32 序列，input 32–128 / output 16–64，batch 1→32
 
-> 说明：① 全部 config 驱动（层数/heads/KV heads/head_dim 从 config 读取）；
-> ② Qwen3-4B 的 `tie_word_embeddings=True` 需要 lm_head 与 embed 共享权重（已实现）；
-> ③ 40GB 卡上 8B 很宽裕，14B 可跑但受限，32B 装不下；
-> ④ 原始数据：`results/multimodel/*.json`。
+原始数据在 `results/`；完整报告见 [BENCHMARK.md](BENCHMARK.md)（0.6B 深度）
+和 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（0.6B~8B 全系）。
+采集时间：多模型 2026-11-30，0.6B 深度 2026-11，量化 2026-12-02。
 
-### 量化阶段 1（W8A16，`--quant int8`）
+### 1. 引擎吞吐（tok/s，CUDA Graph decode）
+
+| 模型 | 显存 | b=1 | b=4 | b=8 | b=16 | b=32 | b=32 decode |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 2.1 GB | 162 | 384 | 620 | 991 | **2226** | 0.32 ms/tok |
+| Qwen3-1.7B | 4.1 GB | 125 | 374 | 586 | 882 | 1891 | 0.40 ms/tok |
+| Qwen3-4B | 7.7 GB | 77 | 238 | 387 | 499 | 1154 | 0.64 ms/tok |
+| Qwen3-8B | 16.0 GB | 56 | 182 | 300 | 450 | 836 | 0.87 ms/tok |
+
+> 吞吐随模型增大近似按权重带宽下降；8B 在 40GB 单卡上仍很宽裕，14B 可跑但受限，32B bf16 装不下。
+
+### 2. HTTP 服务（流式，并发 8，max_tokens=64）
+
+| 模型 | QPS | tok/s | TTFT p50 | 错误率 |
+|---|---:|---:|---:|---:|
+| Qwen3-0.6B | 9.61 | 615.1 | 141.8 ms | 0.0% |
+| Qwen3-1.7B | 7.90 | 505.7 | 236.3 ms | 0.0% |
+| Qwen3-4B | 5.84 | 373.4 | 201.7 ms | 0.0% |
+| Qwen3-8B | 4.30 | 275.1 | 435.8 ms | 0.0% |
+
+### 3. 长稳（120s，并发 8）
+
+| 模型 | 请求数 | 错误 | tok/s | TTFT p50 | Lat p95 |
+|---|---:|---:|---:|---:|---:|
+| Qwen3-0.6B | 1208 | 0 | 643.6 | 84.7 ms | 843 ms |
+| Qwen3-1.7B | 1040 | 0 | 443.5 | 156.4 ms | 958 ms |
+| Qwen3-4B | 704 | 0 | 375.1 | 205.0 ms | 1375 ms |
+| Qwen3-8B | 544 | 0 | 231.9 | 304.0 ms | 1801 ms |
+
+### 4. 0.6B 深度（引擎，32 序列，input 32–256 / output 32–128）
+
+| Batch | 吞吐 | TTFT p50 | TTFT p95 | TPOT | Decode | Lat p95 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 158.1 tok/s | 7437 ms | 14500 ms | 5.86 ms | 5.86 ms/tok | 15.03 s |
+| 2 | 256.1 tok/s | 4209 ms | 8551 ms | 3.47 ms | 3.47 ms/tok | 9.25 s |
+| 4 | 444.7 tok/s | 2295 ms | 4837 ms | 1.84 ms | 1.84 ms/tok | 5.48 s |
+| 8 | 683.3 tok/s | 1070 ms | 2756 ms | 1.10 ms | 1.10 ms/tok | 3.43 s |
+| 16 | 1025.4 tok/s | 108 ms | 1494 ms | 0.72 ms | 0.72 ms/tok | 2.26 s |
+| 28 | **1592.8 tok/s** | 168 ms | 605 ms | 0.51 ms | 0.50 ms/tok | 1.35 s |
+
+> 引擎压测的 TTFT 含离线排队（所有请求同时到达），batch 越小排队越长；
+> HTTP 压测的 TTFT 才是真实并发首包。
+
+### 5. 0.6B HTTP 并发梯度（流式，max_tokens=64）
+
+| 并发 | QPS | tok/s | TTFT p50 | TTFT p95 | Lat p95 | 错误率 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 2.06 | 131.8 | 42.7 ms | 60.3 ms | 501 ms | 0.0% |
+| 2 | 3.52 | 225.4 | 49.4 ms | 77.8 ms | 590 ms | 0.0% |
+| 4 | 6.19 | 395.9 | 91.1 ms | 112.9 ms | 683 ms | 0.0% |
+| 8 | 10.45 | 668.5 | 88.1 ms | 115.0 ms | 790 ms | 0.0% |
+
+### 6. 量化阶段 1（W8A16，`--quant int8`）
 
 0.6B 实测：常驻显存 **1156.9 → 589.4 MiB（0.51x）**，PPL 比 **0.995**，
 logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整矩阵

@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-02 — README 补充压测数据
+
+- README 新增「压测数据」：多模型引擎吞吐（b=1/4/8/16/32）、
+  HTTP 并发 8（QPS/tok/s/TTFT）、120s 长稳、0.6B 深度（batch 1~28 的
+  TTFT/TPOT/decode）、0.6B HTTP 并发梯度（1/2/4/8）
+- 数据来自既有 `results/*.json` 与 `BENCHMARK.md` /
+  `BENCHMARK_MULTIMODEL.md`，标明两套负载口径不可直接混比
+- `## Benchmark` 命令段改名「压测命令」，与「压测数据」分开
+
+---
+
 ## 2026-12-02 — 学习文档整理与质量检查
 
 - `docs/README.md` 重写为**索引 + 阅读路线 + 文档约定 + 质量检查/逐篇简评**，
