@@ -38,6 +38,8 @@ def main():
                         help="KV cache 池的物理块数 (默认: 400, 每块 16 tokens = 支持 6400 token 序列)")
     parser.add_argument("--no-graph", action="store_true",
                         help="禁用 CUDA Graph decode（默认开，QWEN3_CUDA_GRAPH=0 亦可）")
+    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8"],
+                        help="权重量化：none（默认，BF16）| int8（W8A16 per-channel，阶段 1）")
     parser.add_argument("--enable-thinking", action="store_true",
                         help="开启模型思考链（默认关：空思考块，直接回答）")
     args = parser.parse_args()
@@ -69,7 +71,7 @@ def main():
     model = Qwen3ForCausalLM(config)
     param_count = sum(p.numel() for p in model.parameters())
     print(f"  Params: {param_count:,} ({param_count / 1e9:.2f}B)")
-    load_weights_from_safetensors(model, args.model, device, dtype)
+    load_weights_from_safetensors(model, args.model, device, dtype, quant=args.quant)
     model.eval()
 
     # --- Tokenizer ---

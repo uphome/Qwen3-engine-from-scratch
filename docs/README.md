@@ -1,6 +1,6 @@
 # 学习文档（docs）
 
-结合代码讲清楚八个核心机制。建议按顺序读，每篇都可以独立阅读。
+结合代码讲清楚九个核心机制。建议按顺序读，每篇都可以独立阅读。
 
 | 序号 | 文档 | 讲什么 | 对应代码 |
 |---|---|---|---|
@@ -12,6 +12,7 @@
 | 06 | [LEARN_06_BLOCK_POOL_STATE_MACHINE.md](LEARN_06_BLOCK_POOL_STATE_MACHINE.md) | 块池四态、ref 计数、COW、淘汰、不变量 | `qwen3/PagedKVcache.py`、`scheduler.py` |
 | 07 | [LEARN_07_BENCHMARK_METRICS.md](LEARN_07_BENCHMARK_METRICS.md) | 压测指标：吞吐/延迟/资源/可靠性/缓存口径与陷阱 | `bench_batched.py`、`bench_server.py`、`monitoring.py` |
 | 08 | [LEARN_08_QUANTIZATION.md](LEARN_08_QUANTIZATION.md) | 量化原理：格式/粒度、W8A16/W4A16/W8A8、GPTQ/AWQ/SmoothQuant、dequant-GEMM、KV INT8 | `qwen3/weights.py`、`attention.py`、`mlp.py`、`kernels/`（计划） |
+| 09 | [LEARN_09_QUANTIZATION_IMPLEMENTATION.md](LEARN_09_QUANTIZATION_IMPLEMENTATION.md) | 量化实现：对称 INT8 per-channel、QuantLinear/QuantEmbedding、tied 共享、CPU 量化、精度门禁与实测 | `qwen3/quant.py`、`weights.py`、`tests/unit/test_quant.py` |
 
 每篇的结构：**概念 → 代码逐段 → 为什么这样设计 → 踩过的坑 → 动手实验 → 自测问题**。
 

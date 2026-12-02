@@ -24,7 +24,7 @@ from random import randint, seed
 import torch
 
 from qwen3 import Qwen3Config, Qwen3ForCausalLM, KVCachePool, Scheduler
-from qwen3 import load_weights_from_safetensors
+from qwen3 import load_weights_from_safetensors, count_parameters
 from qwen3.PagedKVcache import PagedKVCache
 from qwen3.graph_runner import GraphRunner
 from qwen3.request import Request
@@ -187,7 +187,7 @@ def run_batched(model, kv_pool, specs, batch_size, temperature=0.0,
                 c.reserve_next()          # 页预留（原 forward 内部做）
             start_pos = torch.tensor([c.seq_len for c in caches],
                                      dtype=torch.long,
-                                     device=model.model.embed_tokens.weight.device)
+                                     device=kv_pool.k_buffer.device)
             positions = start_pos.unsqueeze(1)                       # (k, 1)
             rows = torch.tensor([c.row_id for c in caches],
                                 dtype=torch.int32, device=positions.device)
@@ -269,6 +269,8 @@ def main():
                         help="跑正式基准前预热（推荐 GPU 上开启）")
     parser.add_argument("--no-graph", action="store_true",
                         help="禁用 CUDA Graph decode（默认开，QWEN3_CUDA_GRAPH=0 亦可）")
+    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8"],
+                        help="权重量化：none（默认，BF16）| int8（W8A16 per-channel）")
     parser.add_argument("--json-out", type=str, default=None,
                         help="把结果保存为 JSON（压测报告用）")
     args = parser.parse_args()
@@ -297,9 +299,9 @@ def main():
     # ---- 加载模型 ----
     config = Qwen3Config.from_pretrained(args.model)
     model = Qwen3ForCausalLM(config)
-    load_weights_from_safetensors(model, args.model, device, dtype)
+    load_weights_from_safetensors(model, args.model, device, dtype, quant=args.quant)
     model.eval()
-    print(f"\n[load] Params: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B, "
+    print(f"\n[load] Params: {count_parameters(model) / 1e9:.2f}B, "
           f"Layers: {config.num_hidden_layers}")
 
     # ---- 请求规格（固定 seed 可复现；每个 run 内部新建 Request）----

@@ -5,6 +5,33 @@
 
 ---
 
+## 2026-12-02 — 量化阶段 1：INT8 per-channel 权重（W8A16）
+
+- 新增 `qwen3/quant.py`：对称 INT8 per-channel 量化
+  （`[-127,127]` + FP16 scale）、`QuantWeight` / `QuantLinear` /
+  `QuantEmbedding`、tied embedding 共享一份量化权重、`quantize_model()`
+- 加载链路：`load_weights_from_safetensors` / `load_weights_from_hf`
+  支持 `quant="int8"`；权重统一在 CPU 上组装、加载后再整体搬到 GPU
+  （非量化路径也改为如此，避免 8B 的 "state_dict + 模型" 双份显存峰值）
+- CLI：`main.py` / `server.py` / `bench.py` / `bench_batched.py`
+  新增 `--quant {none,int8}`（默认 none，旧基线与测试不变）
+- 测试：`tests/unit/test_quant.py`（8 个 CPU 用例）+
+  `tests/model/test_quant_accuracy.py`（GPU 精度门禁）；CPU 98 passed
+- 新增 `scripts/check_quant_accuracy.py`：BF16 vs INT8 的显存、PPL、
+  logits（cosine/top-k/KL）、贪心生成一致性对比，输出 JSON
+- 0.6B 实测（GPU1）：常驻显存 1156.9 → 589.4 MiB（0.51x），
+  PPL 比 0.995，logits cosine 0.99915，贪心 16/16 一致；
+  prefill 1.09x（阶段 1 反量化开销，符合预期）
+- 全模型矩阵（0.6B/1.7B/4B/8B）：显存均 0.50~0.51x，PPL 比 0.991~1.007，
+  cosine ≥ 0.99915，top-1/top-5 100%，贪心生成 16/16（4B 15/16）
+- 冒烟：0.6B `--quant int8` 可正常捕获 CUDA Graph（bucket 1/2），
+  并通过 `server.py --quant int8` 的 `/v1/chat/completions`
+- 文档：`docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md`（实现篇）；
+  LEARN_08 阶段 1 标记完成；README / docs 索引 / ENGINE_COMPARISON 同步
+- 阶段 2（Triton dequant-GEMM）待做
+
+---
+
 ## 2026-12-02 — 新增量化原理篇（LEARN_08）
 
 - `docs/LEARN_08_QUANTIZATION.md`：量化原理/设计篇——Roofline 与显存账、

@@ -2,6 +2,7 @@
 
 > 本篇是**原理与设计篇**：讲清楚"为什么量化、量化是什么、怎么在自研引擎里落地"。
 > 实现按阶段推进，进度与实测数据会回填到本文 §7；标注「计划」的内容尚未实现。
+> **阶段 1 的代码实现与实测见 [LEARN_09_QUANTIZATION_IMPLEMENTATION.md](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。**
 >
 > 关联：[LEARN_07 压测指标](LEARN_07_BENCHMARK_METRICS.md)（怎么衡量收益）、
 > [ENGINE_COMPARISON](../ENGINE_COMPARISON.md)（路线图 P1）、
@@ -585,7 +586,7 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 | 阶段 | 内容 | 状态 | 验收 |
 |---|---|---|---|
 | 0 | 原理/设计（本篇） | ✅ | 文档 |
-| 1 | INT8 per-channel 权重 + PyTorch 反量化 | ⏳ | 精度门禁、显存 2×、可生成 |
+| 1 | INT8 per-channel 权重 + PyTorch 反量化 | ✅ 已实现（[LEARN_09](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)） | 精度门禁、显存 2×、可生成 |
 | 2 | Triton dequant-GEMM（INT8） | ⏳ | decode 提速数据、图兼容 |
 | 3 | INT4 group=128（packed） | ⏳ | 显存 4×、精度门禁 |
 | 4 | KV cache INT8 | ⏳ | 长上下文显存/精度 |
@@ -709,17 +710,19 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 
 ## 11. 代码地图与参考
 
-### 11.1 当前相关代码（实现前）
+### 11.1 当前相关代码（阶段 1 已实现）
 
 | 内容 | 位置 |
 |---|---|
-| 权重加载 / tied 处理 | `qwen3/weights.py` |
+| 量化核心（QuantWeight / QuantLinear / QuantEmbedding） | `qwen3/quant.py` |
+| 权重加载 / tied 处理 / CPU 量化入口 | `qwen3/weights.py` |
 | Linear 层（qkv/o/gate_up/down/lm_head） | `qwen3/attention.py`、`mlp.py`、`model.py` |
 | KV 池 / 块布局 / 复制 / COW | `qwen3/PagedKVcache.py`、`prefix_cache.py` |
 | Triton kernel 目录 | `qwen3/kernels/` |
 | 图捕获 | `qwen3/graph_runner.py` |
 | 压测入口 | `bench_batched.py`、`bench_server.py` |
 | 指标口径 | `docs/LEARN_07_BENCHMARK_METRICS.md` |
+| 阶段 1 实现与实测 | `docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md` |
 
 ### 11.2 参考论文
 
@@ -734,11 +737,13 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 
 ### 11.3 下一步
 
-阶段 1（INT8 per-channel + PyTorch 反量化）将回填：
+阶段 1（INT8 per-channel + PyTorch 反量化）已完成，
+实测（显存、PPL、logits、生成一致性、prefill 开销）与踩坑见
+[LEARN_09](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
 
-- 各模型权重显存实测（BF16 vs INT8）；
-- logits 误差/top-1 一致率/PPL 变化；
-- decode、prefill、吞吐对比；
-- 出现的问题与修复记录。
+阶段 2（Triton dequant-GEMM）完成后回填：
 
-完成后再把本文 §7 的状态从 ⏳ 改为 ✅，并把实测数据补进对应章节。
+- decode 提速数据（不同 batch / 上下文长度）；
+- 与 cuBLAS BF16 的 kernel 级对比；
+- CUDA Graph 兼容性与捕获开销；
+- 小 M（`down_proj`）的 split-K 决策。

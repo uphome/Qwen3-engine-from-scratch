@@ -35,6 +35,7 @@ Listening on http://127.0.0.1:8000
 | `--max-tokens` | `512` | 单请求生成 token 上限 |
 | `--kv-ratio` | `0.6` | KV 池占剩余显存比例（OOM 调低） |
 | `--no-graph` | 关 | 禁用 CUDA Graph decode |
+| `--quant` | `none` | `none`（BF16）或 `int8`（W8A16 per-channel，阶段 1） |
 | `-v` / `--verbose` | - | 控制台显式 DEBUG 级别（默认 INFO） |
 | `--no-log-file` | 关 | 只打控制台，不写日志文件 |
 

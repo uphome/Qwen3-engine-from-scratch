@@ -17,6 +17,10 @@
 # 全量（推荐，GPU 机器）
 pytest -q
 
+# 共享 GPU 机器：显式指定空闲卡（默认 cuda:0 可能被其它任务占满，
+# 表现为 CUBLAS_STATUS_NOT_INITIALIZED 之类的假失败）
+CUDA_VISIBLE_DEVICES=1 pytest -q
+
 # 仅 CPU（CI 同款）
 pytest -m "not gpu" -q
 
@@ -34,7 +38,7 @@ cubin 加载失败、GPU 用例报 "cpu tensor" 类假错误）：
 export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 ```
 
-## 现有用例矩阵（共 100 个：CPU 90 / GPU 10）
+## 现有用例矩阵（共 109 个：CPU 98 / GPU 11）
 
 | 文件 | 覆盖点 | 用例数 |
 |---|---|---|
@@ -51,6 +55,8 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 | `tests/unit/test_cache_eviction.py` | 容量不足时强制淘汰缓存块（开关/ref 保护/指标） | 6 |
 | `tests/unit/test_stream_engine.py` | 流式 token 推送顺序、取消清理/归还、流式==非流式 | 3 |
 | `tests/unit/test_prefix_cache.py` | 块哈希链、完全/部分命中、COW、后缀组装、引用计数、LRU、父链一致性、池闭环 | 11 |
+| `tests/unit/test_quant.py` | INT8 per-channel 误差上界、全零行、QuantLinear/QuantEmbedding、tied 共享、显存比例、重复量化保护 | 8 |
+| `tests/model/test_quant_accuracy.py` | 真实 0.6B：BF16 vs INT8 的 PPL / cosine / top-5 / 显存门禁（无 checkpoint 时 skip） | 1 |
 | `tests/model/test_prefix_prefill.py` | 部分命中 vs 全量 prefill logits（CPU fp32） | 4 |
 | `tests/kernels/test_flash_prefill.py` | flash 普通 varlen / 历史路径（q/kv 长度分离） | 2 |
 | `tests/unit/test_chunked_prefill.py` | 长 prompt 切片、chunk 与 decode 交替、状态机、池闭环 | 4 |

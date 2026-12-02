@@ -19,7 +19,7 @@ from random import randint, seed
 import torch
 
 from qwen3 import Qwen3Config, Qwen3ForCausalLM, KVCachePool
-from qwen3 import load_weights_from_safetensors
+from qwen3 import load_weights_from_safetensors, count_parameters
 from qwen3.PagedKVcache import PagedKVCache
 from qwen3.graph_runner import GraphRunner
 from generate import generate
@@ -112,6 +112,8 @@ def main():
                         help="Profiler 采样的 decode step 数 (default: 10)")
     parser.add_argument("--no-graph", action="store_true",
                         help="禁用 CUDA Graph decode（默认开，QWEN3_CUDA_GRAPH=0 亦可）")
+    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8"],
+                        help="权重量化：none（默认，BF16）| int8（W8A16 per-channel）")
     args = parser.parse_args()
 
     # 验证参数
@@ -159,10 +161,10 @@ def main():
     print("\n[1/3] Loading model & weights...")
     config = Qwen3Config.from_pretrained(args.model)
     model = Qwen3ForCausalLM(config)
-    load_weights_from_safetensors(model, args.model, device, dtype)
+    load_weights_from_safetensors(model, args.model, device, dtype, quant=args.quant)
     model.eval()
 
-    param_count = sum(p.numel() for p in model.parameters())
+    param_count = count_parameters(model)
     print(f"  Params: {param_count / 1e9:.2f}B")
     print(f"  Layers: {config.num_hidden_layers}, "
           f"Hidden: {config.hidden_size}, "

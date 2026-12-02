@@ -70,6 +70,10 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
   设计与实测见 [docs/LEARN_02_PREFIX_CACHE.md](docs/LEARN_02_PREFIX_CACHE.md)）
 - chunked prefill：长 prompt 切片与 decode 交替（`QWEN3_CHUNK_SIZE`，默认 512），
   短请求 TTFT 改善 2.7x
+- 量化（阶段 1，W8A16）：`--quant int8` 把 Linear/Embedding 权重换成
+  INT8 per-channel + FP16 scale，前向用 PyTorch 反量化；0.6B 实测常驻显存
+  0.51x、PPL 0.995x、贪心生成一致。设计与实测见
+  [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)
 - 训推同机监控：`qwen3.monitoring.append_snapshot()` 每步写 JSONL
   （同进程直接读引擎），或 `GET /metrics?format=json`
 - KV 池按剩余显存自动裁剪（`--kv-ratio`，默认 0.6 留 40% 给 prefill 瞬时激活；
@@ -78,6 +82,25 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
 - 参数：`max_tokens`（默认 512）、`temperature`/`top_k`/`top_p` 每请求独立
 - 4GB 卡实测参考：单请求 prompt ≤ 1500 tokens 稳定；并发建议 ≤4 个短 prompt
   （显存由 `batch-size`×`kv-ratio` 共同决定，可自行调节）
+
+## 量化（阶段 1：W8A16）
+
+```bash
+# 交互式 / HTTP 服务加 --quant int8 即开启；默认 none，基线完全不变
+python main.py --model /data/hjt1/Qwen3-0.6B --quant int8
+python server.py --model /data/hjt1/Qwen3-0.6B --quant int8 --port 8000
+
+# BF16 vs INT8 精度/显存对比（输出 JSON 供报告）
+TRITON_PTXAS_PATH=/data/hjt1/anaconda3/envs/cuda_learn/bin/ptxas \
+python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
+    --device cuda:1 --json-out results/quant_0.6B.json
+```
+
+实现：`qwen3/quant.py`（`QuantWeight` / `QuantLinear` / `QuantEmbedding` /
+`quantize_model`），加载时在 CPU 上量化后再上 GPU。阶段 1 只省显存，不追求
+速度；Triton dequant-GEMM 是阶段 2。原理见
+[docs/LEARN_08_QUANTIZATION.md](docs/LEARN_08_QUANTIZATION.md)，实现与实测见
+[docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
 
 ## 项目结构
 
@@ -94,7 +117,7 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
 ├── profile_decode.py     # prefill/decode 步 kernel 时间剖析
 ├── integrations/         # 训练侧集成示例（GRPO 监控）
 ├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成）
-├── docs/                 # 学习文档（8 篇，结合代码逐段讲解）
+├── docs/                 # 学习文档（9 篇，结合代码逐段讲解）
 ├── BENCHMARK.md          # 0.6B 深度压测报告（自动生成）
 ├── BENCHMARK_MULTIMODEL.md   # 多模型完整压测（0.6B~8B）
 ├── benchmark/            # 压测曲线（PNG）
@@ -185,7 +208,7 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 
 ## 文档
 
-- [docs/](docs/) — **学习文档（8 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理
+- [docs/](docs/) — **学习文档（9 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理 / 量化实现
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
 - [BENCHMARK.md](BENCHMARK.md) — 压测报告（0.6B 引擎/HTTP/长稳）
