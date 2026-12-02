@@ -94,7 +94,7 @@ curl -X POST http://127.0.0.1:8000/v1/completions \
 ├── profile_decode.py     # prefill/decode 步 kernel 时间剖析
 ├── integrations/         # 训练侧集成示例（GRPO 监控）
 ├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成）
-├── docs/                 # 学习文档（6 篇，结合代码逐段讲解）
+├── docs/                 # 学习文档（8 篇，结合代码逐段讲解）
 ├── BENCHMARK.md          # 0.6B 深度压测报告（自动生成）
 ├── BENCHMARK_MULTIMODEL.md   # 多模型完整压测（0.6B~8B）
 ├── benchmark/            # 压测曲线（PNG）
@@ -185,7 +185,7 @@ python scripts/make_bench_report.py --engine-json results/engine.json \
 
 ## 文档
 
-- [docs/](docs/) — **学习文档（6 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机
+- [docs/](docs/) — **学习文档（8 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
 - [BENCHMARK.md](BENCHMARK.md) — 压测报告（0.6B 引擎/HTTP/长稳）

@@ -244,7 +244,7 @@ decode 每步读一遍全部权重 → 理论下限 ≈ 0.75 ms/步（单请求�
 | P1 | prefix caching 阶段 2（部分命中） | 多轮对话：历史前缀复用（59.5→45.6ms） | 高 | [x] |
 | P1 | SSE 流式输出 + 断开取消 | OpenAI 兼容 + TTFT 可测 | 中 | [x] |
 | P1 | `/metrics` 可观测性 | Prometheus 指标（含 TTFT） | 低 | [x] |
-| P1 | 权重 INT8 量化 | 带宽需求减半（0.75 → 0.4ms 下限） | 高 | [ ] |
+| P1 | 权重 INT8 量化 | 带宽需求减半（0.75 → 0.4ms 下限） | 高 | [~] 原理/设计完成（[LEARN_08](docs/LEARN_08_QUANTIZATION.md)），实现待做 |
 | P2 | split-K decode kernel | 长上下文 decode 提速 | 中 | [ ] |
 | P2 | chunked prefill | 长 prompt 切片，短请求 TTFT 2.7x | 高 | [x] |
 | P2 | 优先级调度 + 抢占 | 短请求不饿死 | 中 | [ ] |

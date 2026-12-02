@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-12-02 — 新增量化原理篇（LEARN_08）
+
+- `docs/LEARN_08_QUANTIZATION.md`：量化原理/设计篇——Roofline 与显存账、
+  数值格式、scale/粒度、W8A16/W4A16/W8A8、GPTQ/AWQ/SmoothQuant/LLM.int8()、
+  Triton dequant-GEMM、KV INT8、评估门禁与分阶段落地方案
+- docs 索引（8 篇）/README 文档入口同步；ENGINE_COMPARISON 路线图 P1 更新为
+  “原理/设计完成，实现待做”
+- 阶段 0（原理/设计）完成；阶段 1（INT8 per-channel）起待实现
+
+---
+
 ## 2026-11-27 — 文档：补充 LRU 顺序与淘汰语义
 
 - `docs/LEARN_06_BLOCK_POOL_STATE_MACHINE.md` §8.1.1：
