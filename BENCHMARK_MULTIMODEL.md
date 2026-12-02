@@ -10,48 +10,48 @@
 | 模型 | 层数/hidden/heads | 显存（权重+图池） | HTTP 启动耗时 |
 |---|---|---:|---:|
 | Qwen3-0.6B | 28 / 1024 / 16 | 2.1 GB | 16.0 s |
-| Qwen3-1.7B | 28 / 2048 / 16 | 4.1 GB | 30.0 s |
-| Qwen3-4B | 36 / 2560 / 32 | 7.7 GB | 54.1 s |
-| Qwen3-8B | 36 / 4096 / 32 | 16.0 GB | 94.1 s |
+| Qwen3-1.7B | 28 / 2048 / 16 | 4.1 GB | 26.0 s |
+| Qwen3-4B | 36 / 2560 / 32 | 7.7 GB | 48.1 s |
+| Qwen3-8B | 36 / 4096 / 32 | 16.0 GB | 82.1 s |
 
 ## 2. 引擎级（32 序列，batch 1→32）
 
 | 模型 | batch=1 | batch=2 | batch=4 | batch=8 | batch=16 | batch=32 |
 |---|---:|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 162 tok/s<br>5.4 ms/tok | 252 tok/s<br>3.2 ms/tok | 384 tok/s<br>1.7 ms/tok | 620 tok/s<br>0.9 ms/tok | 991 tok/s<br>0.6 ms/tok | 2226 tok/s<br>0.3 ms/tok |
-| Qwen3-1.7B | 125 tok/s<br>7.2 ms/tok | 221 tok/s<br>3.8 ms/tok | 374 tok/s<br>2.0 ms/tok | 586 tok/s<br>1.1 ms/tok | 882 tok/s<br>0.7 ms/tok | 1891 tok/s<br>0.4 ms/tok |
-| Qwen3-4B | 77 tok/s<br>11.9 ms/tok | 138 tok/s<br>6.2 ms/tok | 238 tok/s<br>3.3 ms/tok | 387 tok/s<br>1.8 ms/tok | 499 tok/s<br>1.2 ms/tok | 1154 tok/s<br>0.6 ms/tok |
-| Qwen3-8B | 56 tok/s<br>16.8 ms/tok | 103 tok/s<br>8.6 ms/tok | 182 tok/s<br>4.5 ms/tok | 300 tok/s<br>2.5 ms/tok | 450 tok/s<br>1.6 ms/tok | 836 tok/s<br>0.9 ms/tok |
+| Qwen3-0.6B | 162 tok/s<br>5.4 ms/tok | 247 tok/s<br>3.1 ms/tok | 423 tok/s<br>1.7 ms/tok | 661 tok/s<br>0.9 ms/tok | 986 tok/s<br>0.6 ms/tok | 2205 tok/s<br>0.3 ms/tok |
+| Qwen3-1.7B | 124 tok/s<br>7.2 ms/tok | 216 tok/s<br>3.8 ms/tok | 372 tok/s<br>2.0 ms/tok | 586 tok/s<br>1.1 ms/tok | 702 tok/s<br>0.7 ms/tok | 1561 tok/s<br>0.4 ms/tok |
+| Qwen3-4B | 76 tok/s<br>12.1 ms/tok | 136 tok/s<br>6.3 ms/tok | 234 tok/s<br>3.3 ms/tok | 375 tok/s<br>1.9 ms/tok | 503 tok/s<br>1.2 ms/tok | 1140 tok/s<br>0.7 ms/tok |
+| Qwen3-8B | 56 tok/s<br>16.8 ms/tok | 104 tok/s<br>8.6 ms/tok | 185 tok/s<br>4.5 ms/tok | 306 tok/s<br>2.5 ms/tok | 454 tok/s<br>1.6 ms/tok | 783 tok/s<br>0.9 ms/tok |
 
 ## 3. HTTP 服务（流式，并发 1→8，每档 16 请求，max_tokens=64）
 
 | 模型 | 并发 | QPS | tok/s | TTFT p50 | 错误率 |
 |---|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 1 | 1.97 | 125.8 | 46.2 ms | 0.0% |
-| Qwen3-0.6B | 2 | 3.32 | 212.3 | 70.0 ms | 0.0% |
-| Qwen3-0.6B | 4 | 5.97 | 382.3 | 78.8 ms | 0.0% |
-| Qwen3-0.6B | 8 | 9.61 | 615.1 | 141.8 ms | 0.0% |
-| Qwen3-1.7B | 1 | 1.56 | 99.9 | 49.0 ms | 0.0% |
-| Qwen3-1.7B | 2 | 2.93 | 187.3 | 67.9 ms | 0.0% |
-| Qwen3-1.7B | 4 | 5.23 | 334.7 | 102.5 ms | 0.0% |
-| Qwen3-1.7B | 8 | 7.90 | 505.7 | 236.3 ms | 0.0% |
-| Qwen3-4B | 1 | 1.03 | 66.0 | 56.9 ms | 0.0% |
-| Qwen3-4B | 2 | 1.93 | 123.8 | 76.4 ms | 0.0% |
-| Qwen3-4B | 4 | 3.49 | 223.6 | 157.3 ms | 0.0% |
-| Qwen3-4B | 8 | 5.84 | 373.4 | 201.7 ms | 0.0% |
-| Qwen3-8B | 1 | 0.79 | 50.5 | 62.2 ms | 0.0% |
-| Qwen3-8B | 2 | 1.47 | 93.8 | 99.7 ms | 0.0% |
-| Qwen3-8B | 4 | 2.67 | 170.8 | 159.3 ms | 0.0% |
-| Qwen3-8B | 8 | 4.30 | 275.1 | 435.8 ms | 0.0% |
+| Qwen3-0.6B | 1 | 1.98 | 126.6 | 43.7 ms | 0.0% |
+| Qwen3-0.6B | 2 | 3.35 | 214.7 | 57.7 ms | 0.0% |
+| Qwen3-0.6B | 4 | 6.01 | 384.7 | 86.1 ms | 0.0% |
+| Qwen3-0.6B | 8 | 10.78 | 689.6 | 88.3 ms | 0.0% |
+| Qwen3-1.7B | 1 | 1.64 | 104.9 | 45.4 ms | 0.0% |
+| Qwen3-1.7B | 2 | 2.90 | 185.6 | 77.4 ms | 0.0% |
+| Qwen3-1.7B | 4 | 5.32 | 340.6 | 101.6 ms | 0.0% |
+| Qwen3-1.7B | 8 | 9.08 | 581.0 | 100.3 ms | 0.0% |
+| Qwen3-4B | 1 | 1.06 | 68.1 | 55.3 ms | 0.0% |
+| Qwen3-4B | 2 | 1.93 | 123.3 | 91.8 ms | 0.0% |
+| Qwen3-4B | 4 | 3.56 | 227.9 | 153.3 ms | 0.0% |
+| Qwen3-4B | 8 | 5.13 | 328.0 | 252.0 ms | 0.0% |
+| Qwen3-8B | 1 | 0.78 | 49.8 | 64.5 ms | 0.0% |
+| Qwen3-8B | 2 | 1.39 | 89.3 | 131.2 ms | 0.0% |
+| Qwen3-8B | 4 | 2.50 | 159.9 | 213.6 ms | 0.0% |
+| Qwen3-8B | 8 | 4.49 | 287.4 | 338.1 ms | 0.0% |
 
 ## 4. 长稳（120s，并发 8）
 
-| 模型 | 请求数 | 错误 | tok/s | TTFT p50 | Lat p95 |
+| 模型 | 请求数 | 错误 | 稳态 tok/s | TTFT p50 | Lat p95 |
 |---|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 1208 | 0 | 643.6 | 84.7 ms | 843 ms |
-| Qwen3-1.7B | 1040 | 0 | 443.5 | 156.4 ms | 958 ms |
-| Qwen3-4B | 704 | 0 | 375.1 | 205.0 ms | 1375 ms |
-| Qwen3-8B | 544 | 0 | 231.9 | 304.0 ms | 1801 ms |
+| Qwen3-0.6B | 1215 | 0 | 644.3 | 122.2 ms | 841 ms |
+| Qwen3-1.7B | 1059 | 0 | 560.5 | 153.6 ms | 944 ms |
+| Qwen3-4B | 712 | 0 | 375.5 | 205.5 ms | 1378 ms |
+| Qwen3-8B | 528 | 0 | 277.3 | 373.9 ms | 1846 ms |
 
 ## 5. 结论
 

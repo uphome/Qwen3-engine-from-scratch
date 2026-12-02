@@ -24,6 +24,8 @@
 
 | 文件 | 旧口径 |
 |---|---|
+| `legacy/2026-11-30/multimodel/` | 2026-11-30 的旧标准四模型数据（已被 2026-12-02 重跑取代） |
+| `legacy/2026-11-30/quant_*.json` | 旧量化数据（等待重跑） |
 | `legacy/engine_deep.json` / `server_deep.json` / `stability_deep.json` | 0.6B，input 32–256 / output 32–128，HTTP 每档 32 请求 |
 | `legacy/engine_1.7b.json` / `engine_4b.json` / `engine_8b.json` | 早期单模型验证 |
 | `legacy/engine_qwen3_*.json` | 更早的多模型扫描 |

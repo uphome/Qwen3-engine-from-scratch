@@ -149,7 +149,7 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
 标准口径见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)；下面的命令默认就是标准。
 
 ```bash
-# 环境前提：驱动 CUDA <= 11.6 时必须指定兼容 ptxas（见 PERFORMANCE.md）
+# 环境前提：驱动 CUDA <= 11.6 时必须指定兼容 ptxas（见 BENCHMARK_STANDARD.md）
 export TRITON_PTXAS_PATH=/data/hjt1/anaconda3/envs/cuda_learn/bin/ptxas
 
 # 一键四模型：引擎 + HTTP + 120s 长稳（参数已固化在标准里）
@@ -203,16 +203,16 @@ Prefill/Decode 占比、算子级 CUDA 耗时排名。
 原始数据在 `results/multimodel/*.json`；完整报告见
 [BENCHMARK.md](BENCHMARK.md)（0.6B 明细）和
 [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md)（0.6B~8B 全系）。
-采集时间：2026-11-30；量化数据 2026-12-02。
+采集时间：2026-12-02（GPU2 空闲时重跑）；量化数据同日重跑。
 
 ### 1. 引擎吞吐（tok/s，CUDA Graph decode）
 
 | 模型 | 显存 | b=1 | b=2 | b=4 | b=8 | b=16 | b=32 | b=32 decode |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 2.1 GB | 162.0 | 252.2 | 384.3 | 619.9 | 991.0 | **2226.4** | 0.32 ms/tok |
-| Qwen3-1.7B | 4.1 GB | 124.8 | 221.3 | 373.9 | 585.9 | 882.2 | 1890.8 | 0.40 ms/tok |
-| Qwen3-4B | 7.7 GB | 77.3 | 138.5 | 238.4 | 387.2 | 499.2 | 1154.1 | 0.64 ms/tok |
-| Qwen3-8B | 16.0 GB | 55.9 | 102.8 | 182.3 | 299.7 | 450.2 | 835.5 | 0.87 ms/tok |
+| Qwen3-0.6B | 2.1 GB | 161.7 | 246.6 | 423.4 | 661.2 | 985.8 | **2205.0** | 0.32 ms/tok |
+| Qwen3-1.7B | 4.1 GB | 124.5 | 216.0 | 371.9 | 585.8 | 701.7 | 1560.7 | 0.40 ms/tok |
+| Qwen3-4B | 7.7 GB | 75.7 | 136.0 | 234.0 | 375.4 | 503.3 | 1139.8 | 0.65 ms/tok |
+| Qwen3-8B | 16.0 GB | 56.4 | 103.8 | 184.8 | 305.5 | 454.4 | 783.3 | 0.87 ms/tok |
 
 > 吞吐随模型增大近似按权重带宽下降；8B 在 40GB 单卡上仍很宽裕，14B 可跑但受限，32B bf16 装不下。
 
@@ -220,30 +220,30 @@ Prefill/Decode 占比、算子级 CUDA 耗时排名。
 
 | 模型 | QPS | tok/s | TTFT p50 | 错误率 |
 |---|---:|---:|---:|---:|
-| Qwen3-0.6B | 9.61 | 615.1 | 141.8 ms | 0.0% |
-| Qwen3-1.7B | 7.90 | 505.7 | 236.3 ms | 0.0% |
-| Qwen3-4B | 5.84 | 373.4 | 201.7 ms | 0.0% |
-| Qwen3-8B | 4.30 | 275.1 | 435.8 ms | 0.0% |
+| Qwen3-0.6B | 10.78 | 689.6 | 88.3 ms | 0.0% |
+| Qwen3-1.7B | 9.08 | 581.0 | 100.3 ms | 0.0% |
+| Qwen3-4B | 5.13 | 328.0 | 252.0 ms | 0.0% |
+| Qwen3-8B | 4.49 | 287.4 | 338.1 ms | 0.0% |
 
-### 3. 长稳（120s，并发 8）
+### 3. 长稳（120s，并发 8；稳态 tok/s）
 
-| 模型 | 请求数 | 错误 | tok/s | TTFT p50 | Lat p95 |
+| 模型 | 请求数 | 错误 | 稳态 tok/s | TTFT p50 | Lat p95 |
 |---|---:|---:|---:|---:|---:|
-| Qwen3-0.6B | 1208 | 0 | 643.6 | 84.7 ms | 843 ms |
-| Qwen3-1.7B | 1040 | 0 | 443.5 | 156.4 ms | 958 ms |
-| Qwen3-4B | 704 | 0 | 375.1 | 205.0 ms | 1375 ms |
-| Qwen3-8B | 544 | 0 | 231.9 | 304.0 ms | 1801 ms |
+| Qwen3-0.6B | 1215 | 0 | 644.3 | 122.2 ms | 841 ms |
+| Qwen3-1.7B | 1059 | 0 | 560.5 | 153.6 ms | 944 ms |
+| Qwen3-4B | 712 | 0 | 375.5 | 205.5 ms | 1378 ms |
+| Qwen3-8B | 528 | 0 | 277.3 | 373.9 ms | 1845 ms |
 
 ### 4. 0.6B 标准明细（引擎，32 序列，input 32–128 / output 16–64）
 
 | Batch | 吞吐 | TTFT p50 | TTFT p95 | TPOT | Decode | Lat p95 |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 162.0 tok/s | 4542.6 ms | 8242.2 ms | 5.42 ms | 5.42 ms/tok | 8.58 s |
-| 2 | 252.2 tok/s | 2861.3 ms | 5180.1 ms | 3.19 ms | 3.19 ms/tok | 5.62 s |
-| 4 | 384.3 tok/s | 1824.5 ms | 3338.9 ms | 1.68 ms | 1.67 ms/tok | 3.69 s |
-| 8 | 619.9 tok/s | 899.6 ms | 1890.5 ms | 0.95 ms | 0.94 ms/tok | 2.22 s |
-| 16 | 991.0 tok/s | 102.4 ms | 975.4 ms | 0.59 ms | 0.59 ms/tok | 1.41 s |
-| 32 | **2226.4 tok/s** | 161.4 ms | 161.4 ms | 0.33 ms | 0.32 ms/tok | 0.65 s |
+| 1 | 161.7 tok/s | 4524.2 ms | 8253.3 ms | 5.40 ms | 5.40 ms/tok | 8.59 s |
+| 2 | 246.6 tok/s | 3043.1 ms | 5322.9 ms | 3.14 ms | 3.13 ms/tok | 5.75 s |
+| 4 | 423.4 tok/s | 1461.6 ms | 2985.7 ms | 1.68 ms | 1.67 ms/tok | 3.33 s |
+| 8 | 661.2 tok/s | 757.0 ms | 1744.0 ms | 0.94 ms | 0.93 ms/tok | 2.07 s |
+| 16 | 985.8 tok/s | 100.8 ms | 981.4 ms | 0.60 ms | 0.59 ms/tok | 1.42 s |
+| 32 | **2205.0 tok/s** | 167.9 ms | 167.9 ms | 0.33 ms | 0.32 ms/tok | 0.66 s |
 
 > 引擎压测的 TTFT 含离线排队（所有请求同时到达），batch 越小排队越长；
 > HTTP 压测的 TTFT 才是真实并发首包。
@@ -252,10 +252,10 @@ Prefill/Decode 占比、算子级 CUDA 耗时排名。
 
 | 并发 | QPS | tok/s | TTFT p50 | TTFT p95 | Lat p95 | 错误率 |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1.97 | 125.8 | 46.2 ms | 68.0 ms | 538 ms | 0.0% |
-| 2 | 3.32 | 212.3 | 70.0 ms | 103.1 ms | 623 ms | 0.0% |
-| 4 | 5.97 | 382.3 | 78.8 ms | 104.0 ms | 675 ms | 0.0% |
-| 8 | 9.61 | 615.1 | 141.8 ms | 176.9 ms | 869 ms | 0.0% |
+| 1 | 1.98 | 126.6 | 43.7 ms | 135.9 ms | 577 ms | 0.0% |
+| 2 | 3.35 | 214.7 | 57.7 ms | 100.8 ms | 614 ms | 0.0% |
+| 4 | 6.01 | 384.7 | 86.1 ms | 123.7 ms | 676 ms | 0.0% |
+| 8 | 10.78 | 689.6 | 88.3 ms | 91.6 ms | 744 ms | 0.0% |
 
 ### 6. 量化阶段 1（W8A16，`--quant int8`）
 
@@ -278,7 +278,7 @@ logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整
 - [BENCHMARK_MULTIMODEL.md](BENCHMARK_MULTIMODEL.md) — 多模型标准报告（0.6B/1.7B/4B/8B）
 - [results/README.md](results/README.md) — 压测数据地图（标准 / legacy）
 - [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) — 与工业级引擎的差距与路线图
-- [PERFORMANCE.md](PERFORMANCE.md) — 版本性能演进
+- [PERFORMANCE.md](PERFORMANCE.md) — 当前标准入口 + 历史版本归档
 
 ## 致谢
 

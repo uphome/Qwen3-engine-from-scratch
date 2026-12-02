@@ -73,7 +73,7 @@ def main():
 
     # ---- 4. 长稳 ----
     lines += ["## 4. 长稳（120s，并发 8）", "",
-              "| 模型 | 请求数 | 错误 | tok/s | TTFT p50 | Lat p95 |",
+              "| 模型 | 请求数 | 错误 | 稳态 tok/s | TTFT p50 | Lat p95 |",
               "|---|---:|---:|---:|---:|---:|"]
     for n in names:
         s = data[n].get("stability")

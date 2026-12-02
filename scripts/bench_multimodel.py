@@ -147,9 +147,10 @@ def main():
                     r = d["results"][0]
                     item["stability"] = {
                         "requests": r["requests"], "errors": r["errors"],
-                        "tok_s": round(r["tokens_per_s"], 1),
+                        "tok_s": round(r.get("steady_tok_s", r["tokens_per_s"]), 1),
                         "ttft_p50_ms": round(r["ttft_p50_ms"], 1),
                         "lat_p95_ms": round(r["lat_p95_ms"], 1),
+                        "drain_s": r.get("drain_s"),
                     }
         finally:
             proc.terminate()

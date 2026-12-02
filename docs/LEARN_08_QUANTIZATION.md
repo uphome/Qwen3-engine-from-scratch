@@ -10,7 +10,7 @@
 >
 > 关联：[LEARN_07 压测指标](LEARN_07_BENCHMARK_METRICS.md)（怎么衡量收益）、
 > [ENGINE_COMPARISON](../ENGINE_COMPARISON.md)（路线图 P1）、
-> [PERFORMANCE](../PERFORMANCE.md)（当前 bf16 性能基线）。
+> [PERFORMANCE](../BENCHMARK_STANDARD.md)（当前 bf16 性能基线）。
 
 ---
 

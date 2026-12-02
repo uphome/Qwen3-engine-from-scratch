@@ -1,6 +1,6 @@
 {
   "meta": {
-    "url": "http://127.0.0.1:40135",
+    "url": "http://127.0.0.1:57841",
     "prompt_chars": 1575,
     "prompt_repeat": 35,
     "stream": true,
@@ -9,19 +9,19 @@
   },
   "results": [
     {
-      "requests": 544,
-      "ok": 544,
+      "requests": 528,
+      "ok": 528,
       "errors": 0,
       "error_rate": 0.0,
-      "wall_s": 150.1221365723759,
-      "qps": 3.6237160782595863,
-      "tokens_per_s": 231.91782900861352,
-      "n_tokens": 34816,
-      "ttft_p50_ms": 303.96177992224693,
-      "ttft_p95_ms": 369.2538951057941,
-      "lat_p50_ms": 1787.7306221053004,
-      "lat_p95_ms": 1801.3755311723799,
-      "lat_p99_ms": 1808.4708998259157,
+      "wall_s": 150.1038038963452,
+      "qps": 3.517565753127833,
+      "tokens_per_s": 225.1242082001813,
+      "n_tokens": 33792,
+      "ttft_p50_ms": 373.93843522295356,
+      "ttft_p95_ms": 397.225783392787,
+      "lat_p50_ms": 1821.7664025723934,
+      "lat_p95_ms": 1845.4732235055417,
+      "lat_p99_ms": 1869.891922995448,
       "error_samples": [],
       "concurrency": 8,
       "duration_s": 120,
@@ -37,33 +37,36 @@
         },
         {
           "t": 60.0,
-          "requests": 264,
-          "ok": 264,
+          "requests": 256,
+          "ok": 256,
           "errors": 0,
-          "tokens": 16896
+          "tokens": 16384
         },
         {
-          "t": 90.1,
-          "requests": 400,
-          "ok": 400,
+          "t": 90.0,
+          "requests": 392,
+          "ok": 392,
           "errors": 0,
-          "tokens": 25600
+          "tokens": 25088
         },
         {
           "t": 120.1,
-          "requests": 536,
-          "ok": 536,
+          "requests": 520,
+          "ok": 520,
           "errors": 0,
-          "tokens": 34304
+          "tokens": 33280
         },
         {
           "t": 150.1,
-          "requests": 544,
-          "ok": 544,
+          "requests": 528,
+          "ok": 528,
           "errors": 0,
-          "tokens": 34816
+          "tokens": 33792
         }
-      ]
+      ],
+      "steady_tokens": 33280,
+      "steady_tok_s": 277.33,
+      "drain_s": 30.1
     }
   ]
 }

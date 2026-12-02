@@ -1,6 +1,6 @@
 {
   "meta": {
-    "url": "http://127.0.0.1:42853",
+    "url": "http://127.0.0.1:53901",
     "prompt_chars": 1575,
     "prompt_repeat": 35,
     "stream": true,
@@ -9,19 +9,19 @@
   },
   "results": [
     {
-      "requests": 704,
-      "ok": 704,
+      "requests": 712,
+      "ok": 712,
       "errors": 0,
       "error_rate": 0.0,
-      "wall_s": 120.13120712526143,
-      "qps": 5.860259102082739,
-      "tokens_per_s": 375.0565825332953,
-      "n_tokens": 45056,
-      "ttft_p50_ms": 204.9816851504147,
-      "ttft_p95_ms": 257.61416871100664,
-      "lat_p50_ms": 1362.5446329824626,
-      "lat_p95_ms": 1375.1149658113718,
-      "lat_p99_ms": 1384.9176385905596,
+      "wall_s": 150.16585811134428,
+      "qps": 4.741423975828577,
+      "tokens_per_s": 303.45113445302894,
+      "n_tokens": 45568,
+      "ttft_p50_ms": 205.50256920978427,
+      "ttft_p95_ms": 255.68049452267587,
+      "lat_p50_ms": 1349.7752198018134,
+      "lat_p95_ms": 1378.0157770495862,
+      "lat_p99_ms": 1418.0035180039702,
       "error_samples": [],
       "concurrency": 8,
       "duration_s": 120,
@@ -30,24 +30,24 @@
       "windows": [
         {
           "t": 30.0,
-          "requests": 168,
-          "ok": 168,
+          "requests": 176,
+          "ok": 176,
           "errors": 0,
-          "tokens": 10752
+          "tokens": 11264
         },
         {
           "t": 60.1,
-          "requests": 344,
-          "ok": 344,
+          "requests": 352,
+          "ok": 352,
           "errors": 0,
-          "tokens": 22016
+          "tokens": 22528
         },
         {
           "t": 90.1,
-          "requests": 520,
-          "ok": 520,
+          "requests": 528,
+          "ok": 528,
           "errors": 0,
-          "tokens": 33280
+          "tokens": 33792
         },
         {
           "t": 120.1,
@@ -55,8 +55,18 @@
           "ok": 704,
           "errors": 0,
           "tokens": 45056
+        },
+        {
+          "t": 150.2,
+          "requests": 712,
+          "ok": 712,
+          "errors": 0,
+          "tokens": 45568
         }
-      ]
+      ],
+      "steady_tokens": 45056,
+      "steady_tok_s": 375.47,
+      "drain_s": 30.2
     }
   ]
 }

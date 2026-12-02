@@ -56,9 +56,9 @@
 
 | 检查项 | 结果 |
 |---|---|
-| Markdown 本地链接 | 21 个 `.md`，**0 个断链** |
+| Markdown 本地链接 | 23 个 `.md`，**0 个断链** |
 | 测试数量/状态 | 109 个用例（CPU 98 / GPU 11），与 TESTING/LEARN_04 一致 |
-| 量化数据 | 0.6B/1.7B/4B/8B 的 `results/quant_*.json` 与 README/LEARN_09/BENCHMARK_MULTIMODEL/PERFORMANCE 一致 |
+| 量化数据 | 0.6B/1.7B/4B/8B 的 `results/quant_*.json` 与 README/LEARN_09/BENCHMARK_MULTIMODEL 一致 |
 | 代码引用 | `quant.py`、`weights.py`、`--quant`、测试文件均存在 |
 | 过期表述 | 修正 LEARN_02 头部重复链接、LEARN_08 “100 个测试”、TESTING “e2e 待建”等 |
 
@@ -83,7 +83,7 @@
 已知缺口（不是错误，是下一步可补的内容）：
 
 - **05 监控篇**相对短；已补“动手实验”，但没有真实训练任务的端到端截图。
-- **07 指标篇**的实测数字来自 2026-11~12 的压测；换卡/换负载要重跑。
+- **07 指标篇**的实测数字来自 2026-12-02 的标准重跑；换卡/换负载要重跑。
 - **08 原理篇 §4.3** 的 Triton dequant-GEMM 仍是设计稿，性能数字是估算；
   阶段 2 实现后要把实测回填。
 - **02/06** 的块池/前缀缓存数据是历史压测结果；如果改了淘汰/COW 逻辑，
@@ -126,5 +126,6 @@ cat results/quant_*.json | head
 - [results/README.md](../results/README.md)：压测数据地图（标准 / legacy 分类）
 - [CHANGELOG.md](../CHANGELOG.md)：工程变更记录
 - [ENGINE_COMPARISON.md](../ENGINE_COMPARISON.md)：与工业级引擎的差距与路线图
-- [PERFORMANCE.md](../PERFORMANCE.md)：版本性能演进（v0.1 → v3.5）
+- [PERFORMANCE.md](../PERFORMANCE.md)：当前标准入口 + [历史版本归档](archive/PERFORMANCE_HISTORY.md)
+- 归档：[PERFORMANCE_HISTORY.md](archive/PERFORMANCE_HISTORY.md)（v0.1→v3.5）、[ENGINE_PERF_2026-08.md](archive/ENGINE_PERF_2026-08.md)
 - [API.md](../API.md)：OpenAI 兼容 API 与 `/metrics`

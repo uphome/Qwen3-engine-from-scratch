@@ -6,27 +6,27 @@
     "engine_json": "results/multimodel/engine_0.6B.json",
     "engine": {
       "1": {
-        "tok_s": 162.0,
-        "decode_ms": 5.42
+        "tok_s": 161.7,
+        "decode_ms": 5.4
       },
       "2": {
-        "tok_s": 252.2,
-        "decode_ms": 3.19
+        "tok_s": 246.6,
+        "decode_ms": 3.13
       },
       "4": {
-        "tok_s": 384.3,
+        "tok_s": 423.4,
         "decode_ms": 1.67
       },
       "8": {
-        "tok_s": 619.9,
-        "decode_ms": 0.94
+        "tok_s": 661.2,
+        "decode_ms": 0.93
       },
       "16": {
-        "tok_s": 991.0,
+        "tok_s": 985.8,
         "decode_ms": 0.59
       },
       "32": {
-        "tok_s": 2226.4,
+        "tok_s": 2205.0,
         "decode_ms": 0.32
       }
     },
@@ -36,38 +36,39 @@
     "http_json": "results/multimodel/server_0.6B.json",
     "http": {
       "1": {
-        "qps": 1.97,
-        "tok_s": 125.8,
-        "ttft_p50_ms": 46.2,
+        "qps": 1.98,
+        "tok_s": 126.6,
+        "ttft_p50_ms": 43.7,
         "err_rate": 0.0
       },
       "2": {
-        "qps": 3.32,
-        "tok_s": 212.3,
-        "ttft_p50_ms": 70.0,
+        "qps": 3.35,
+        "tok_s": 214.7,
+        "ttft_p50_ms": 57.7,
         "err_rate": 0.0
       },
       "4": {
-        "qps": 5.97,
-        "tok_s": 382.3,
-        "ttft_p50_ms": 78.8,
+        "qps": 6.01,
+        "tok_s": 384.7,
+        "ttft_p50_ms": 86.1,
         "err_rate": 0.0
       },
       "8": {
-        "qps": 9.61,
-        "tok_s": 615.1,
-        "ttft_p50_ms": 141.8,
+        "qps": 10.78,
+        "tok_s": 689.6,
+        "ttft_p50_ms": 88.3,
         "err_rate": 0.0
       }
     },
     "stability_ok": true,
     "stability_json": "results/multimodel/stability_0.6B.json",
     "stability": {
-      "requests": 1208,
+      "requests": 1215,
       "errors": 0,
-      "tok_s": 643.6,
-      "ttft_p50_ms": 84.7,
-      "lat_p95_ms": 842.7
+      "tok_s": 644.3,
+      "ttft_p50_ms": 122.2,
+      "lat_p95_ms": 841.0,
+      "drain_s": 30.2
     }
   },
   "1.7B": {
@@ -77,68 +78,69 @@
     "engine_json": "results/multimodel/engine_1.7B.json",
     "engine": {
       "1": {
-        "tok_s": 124.8,
-        "decode_ms": 7.25
+        "tok_s": 124.5,
+        "decode_ms": 7.24
       },
       "2": {
-        "tok_s": 221.3,
-        "decode_ms": 3.78
+        "tok_s": 216.0,
+        "decode_ms": 3.8
       },
       "4": {
-        "tok_s": 373.9,
-        "decode_ms": 2.01
+        "tok_s": 371.9,
+        "decode_ms": 2.02
       },
       "8": {
-        "tok_s": 585.9,
+        "tok_s": 585.8,
         "decode_ms": 1.13
       },
       "16": {
-        "tok_s": 882.2,
+        "tok_s": 701.7,
         "decode_ms": 0.71
       },
       "32": {
-        "tok_s": 1890.8,
+        "tok_s": 1560.7,
         "decode_ms": 0.4
       }
     },
-    "server_ready_s": 30.0,
+    "server_ready_s": 26.0,
     "server_ok": true,
     "http_ok": true,
     "http_json": "results/multimodel/server_1.7B.json",
     "http": {
       "1": {
-        "qps": 1.56,
-        "tok_s": 99.9,
-        "ttft_p50_ms": 49.0,
+        "qps": 1.64,
+        "tok_s": 104.9,
+        "ttft_p50_ms": 45.4,
         "err_rate": 0.0
       },
       "2": {
-        "qps": 2.93,
-        "tok_s": 187.3,
-        "ttft_p50_ms": 67.9,
+        "qps": 2.9,
+        "tok_s": 185.6,
+        "ttft_p50_ms": 77.4,
         "err_rate": 0.0
       },
       "4": {
-        "qps": 5.23,
-        "tok_s": 334.7,
-        "ttft_p50_ms": 102.5,
+        "qps": 5.32,
+        "tok_s": 340.6,
+        "ttft_p50_ms": 101.6,
         "err_rate": 0.0
       },
       "8": {
-        "qps": 7.9,
-        "tok_s": 505.7,
-        "ttft_p50_ms": 236.3,
+        "qps": 9.08,
+        "tok_s": 581.0,
+        "ttft_p50_ms": 100.3,
         "err_rate": 0.0
       }
     },
     "stability_ok": true,
     "stability_json": "results/multimodel/stability_1.7B.json",
     "stability": {
-      "requests": 1040,
+      "requests": 1059,
       "errors": 0,
-      "tok_s": 443.5,
-      "ttft_p50_ms": 156.4,
-      "lat_p95_ms": 957.8
+      "tok_s": 560.5,
+      "ttft_p50_ms": 153.6,
+      "lat_p95_ms": 944.0,
+      "drain_s": 30.1
     }
   },
   "4B": {
@@ -148,68 +150,69 @@
     "engine_json": "results/multimodel/engine_4B.json",
     "engine": {
       "1": {
-        "tok_s": 77.3,
-        "decode_ms": 11.95
+        "tok_s": 75.7,
+        "decode_ms": 12.13
       },
       "2": {
-        "tok_s": 138.5,
-        "decode_ms": 6.23
+        "tok_s": 136.0,
+        "decode_ms": 6.28
       },
       "4": {
-        "tok_s": 238.4,
-        "decode_ms": 3.31
+        "tok_s": 234.0,
+        "decode_ms": 3.33
       },
       "8": {
-        "tok_s": 387.2,
-        "decode_ms": 1.84
+        "tok_s": 375.4,
+        "decode_ms": 1.86
       },
       "16": {
-        "tok_s": 499.2,
-        "decode_ms": 1.16
+        "tok_s": 503.3,
+        "decode_ms": 1.17
       },
       "32": {
-        "tok_s": 1154.1,
-        "decode_ms": 0.64
+        "tok_s": 1139.8,
+        "decode_ms": 0.65
       }
     },
-    "server_ready_s": 54.1,
+    "server_ready_s": 48.1,
     "server_ok": true,
     "http_ok": true,
     "http_json": "results/multimodel/server_4B.json",
     "http": {
       "1": {
-        "qps": 1.03,
-        "tok_s": 66.0,
-        "ttft_p50_ms": 56.9,
+        "qps": 1.06,
+        "tok_s": 68.1,
+        "ttft_p50_ms": 55.3,
         "err_rate": 0.0
       },
       "2": {
         "qps": 1.93,
-        "tok_s": 123.8,
-        "ttft_p50_ms": 76.4,
+        "tok_s": 123.3,
+        "ttft_p50_ms": 91.8,
         "err_rate": 0.0
       },
       "4": {
-        "qps": 3.49,
-        "tok_s": 223.6,
-        "ttft_p50_ms": 157.3,
+        "qps": 3.56,
+        "tok_s": 227.9,
+        "ttft_p50_ms": 153.3,
         "err_rate": 0.0
       },
       "8": {
-        "qps": 5.84,
-        "tok_s": 373.4,
-        "ttft_p50_ms": 201.7,
+        "qps": 5.13,
+        "tok_s": 328.0,
+        "ttft_p50_ms": 252.0,
         "err_rate": 0.0
       }
     },
     "stability_ok": true,
     "stability_json": "results/multimodel/stability_4B.json",
     "stability": {
-      "requests": 704,
+      "requests": 712,
       "errors": 0,
-      "tok_s": 375.1,
-      "ttft_p50_ms": 205.0,
-      "lat_p95_ms": 1375.1
+      "tok_s": 375.5,
+      "ttft_p50_ms": 205.5,
+      "lat_p95_ms": 1378.0,
+      "drain_s": 30.2
     }
   },
   "8B": {
@@ -219,68 +222,69 @@
     "engine_json": "results/multimodel/engine_8B.json",
     "engine": {
       "1": {
-        "tok_s": 55.9,
-        "decode_ms": 16.81
+        "tok_s": 56.4,
+        "decode_ms": 16.75
       },
       "2": {
-        "tok_s": 102.8,
-        "decode_ms": 8.62
+        "tok_s": 103.8,
+        "decode_ms": 8.61
       },
       "4": {
-        "tok_s": 182.3,
+        "tok_s": 184.8,
         "decode_ms": 4.55
       },
       "8": {
-        "tok_s": 299.7,
+        "tok_s": 305.5,
         "decode_ms": 2.53
       },
       "16": {
-        "tok_s": 450.2,
+        "tok_s": 454.4,
         "decode_ms": 1.57
       },
       "32": {
-        "tok_s": 835.5,
+        "tok_s": 783.3,
         "decode_ms": 0.87
       }
     },
-    "server_ready_s": 94.1,
+    "server_ready_s": 82.1,
     "server_ok": true,
     "http_ok": true,
     "http_json": "results/multimodel/server_8B.json",
     "http": {
       "1": {
-        "qps": 0.79,
-        "tok_s": 50.5,
-        "ttft_p50_ms": 62.2,
+        "qps": 0.78,
+        "tok_s": 49.8,
+        "ttft_p50_ms": 64.5,
         "err_rate": 0.0
       },
       "2": {
-        "qps": 1.47,
-        "tok_s": 93.8,
-        "ttft_p50_ms": 99.7,
+        "qps": 1.39,
+        "tok_s": 89.3,
+        "ttft_p50_ms": 131.2,
         "err_rate": 0.0
       },
       "4": {
-        "qps": 2.67,
-        "tok_s": 170.8,
-        "ttft_p50_ms": 159.3,
+        "qps": 2.5,
+        "tok_s": 159.9,
+        "ttft_p50_ms": 213.6,
         "err_rate": 0.0
       },
       "8": {
-        "qps": 4.3,
-        "tok_s": 275.1,
-        "ttft_p50_ms": 435.8,
+        "qps": 4.49,
+        "tok_s": 287.4,
+        "ttft_p50_ms": 338.1,
         "err_rate": 0.0
       }
     },
     "stability_ok": true,
     "stability_json": "results/multimodel/stability_8B.json",
     "stability": {
-      "requests": 544,
+      "requests": 528,
       "errors": 0,
-      "tok_s": 231.9,
-      "ttft_p50_ms": 304.0,
-      "lat_p95_ms": 1801.4
+      "tok_s": 277.3,
+      "ttft_p50_ms": 373.9,
+      "lat_p95_ms": 1845.5,
+      "drain_s": 30.1
     }
   }
 }

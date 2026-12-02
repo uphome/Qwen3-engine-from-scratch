@@ -92,15 +92,19 @@ def md_stability(data):
     lines.append(f"> 时长 {meta.get('duration')}s，并发 {data['results'][0]['concurrency']}，"
                  f"stream={meta.get('stream')}")
     r = data["results"][0]
-    lines += ["", "| 请求数 | 错误率 | QPS | tok/s | TTFT p50 | TTFT p95 | "
+    tok = r.get("steady_tok_s", r["tokens_per_s"])
+    lines += ["", "| 请求数 | 错误率 | QPS | 稳态 tok/s | TTFT p50 | TTFT p95 | "
               "Lat p50 | Lat p95 | Lat p99 |",
               "|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     lines.append(
         f"| {r['ok']}/{r['requests']} | {fmt(r['error_rate']*100)}% | "
-        f"{fmt(r['qps'])} | {fmt(r['tokens_per_s'])} | "
+        f"{fmt(r['qps'])} | {fmt(tok)} | "
         f"{fmt(r['ttft_p50_ms'])}ms | {fmt(r['ttft_p95_ms'])}ms | "
         f"{fmt(r['lat_p50_ms'], 0)}ms | {fmt(r['lat_p95_ms'], 0)}ms | "
         f"{fmt(r['lat_p99_ms'], 0)}ms |")
+    if "drain_s" in r:
+        lines += ["", f"> 稳态 tok/s = 120s 窗口内 token / 120s；"
+                      f"实际墙钟多出 {fmt(r['drain_s'])}s 用于排空在途请求。"]
     wins = r.get("windows") or []
     if wins:
         lines += ["", "窗口（每 30s）请求数与 tokens（无衰减 = 稳定）：", "",

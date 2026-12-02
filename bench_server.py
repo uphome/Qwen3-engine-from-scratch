@@ -190,9 +190,16 @@ def run_stability(url, prompt, concurrency, duration, max_tokens,
     wall = time.perf_counter() - t0
 
     out = summarize(results, wall)
+    # 长稳的吞吐要用“稳态窗口”，不能用总墙钟：截止时刻仍有在途请求，
+    # 排空（drain）可能多花 30s，会把 tok/s 稀释 ~20%。
+    steady = [w for w in windows if w["t"] <= duration + 1]
+    steady_tokens = steady[-1]["tokens"] if steady else out["n_tokens"]
     out.update({"concurrency": concurrency, "duration_s": duration,
                 "stream": stream, "max_tokens": max_tokens,
-                "windows": windows})
+                "windows": windows,
+                "steady_tokens": steady_tokens,
+                "steady_tok_s": steady_tokens / duration if duration else 0.0,
+                "drain_s": round(max(0.0, wall - duration), 1)})
     return out
 
 

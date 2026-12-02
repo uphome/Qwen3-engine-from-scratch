@@ -1,7 +1,9 @@
 # 更新记录（CHANGELOG）
 
 本文件记录工程侧的重大变更（功能 / 测试 / 工程规范）。
-模型版本与性能演进见 [PERFORMANCE.md](PERFORMANCE.md)，架构差距见 [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md)。
+当前性能标准见 [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md)；
+历史版本演进见 [docs/archive/PERFORMANCE_HISTORY.md](docs/archive/PERFORMANCE_HISTORY.md)，
+架构差距见 [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md)。
 
 ---
 
@@ -18,8 +20,13 @@
   b=1/2/4/8/16/32，HTTP 梯度改为每档 16 请求
 - TESTING / LEARN_04 / LEARN_07 同步标准参数、复现命令与“唯一口径”说明；
   早期长负载（input 32–256 / output 32–128）只留作历史诊断
-- 数据未重跑：直接复用 2026-11-30 的四模型标准 JSON，避免在共享 GPU 上
-  产生新的争用噪声
+- **数据重跑**：2026-12-02 22:06 GPU2 空闲后，按标准重跑四模型
+  （0.6B/1.7B/4B/8B）；旧 2026-11-30 数据整体移到
+  `results/legacy/2026-11-30/`，主文档不再引用
+- 量化同日重跑：`results/quant_*.json` 更新为 2026-12-02 数据
+- 长稳指标改为**稳态 tok/s**（120s 窗口内 token / 120s，排空 drain 不计），
+  避免 30s drain 把吞吐稀释 ~20%；`bench_server.py` 输出
+  `steady_tok_s` / `drain_s`，报告脚本同步
 - 报告生成脚本同步标准头（`make_bench_report.py`）与量化节
   （`make_multimodel_report.py`），重新生成不会丢口径说明
 - 数据分层：`results/legacy/` 收纳旧口径 JSON；新增 `results/README.md`
