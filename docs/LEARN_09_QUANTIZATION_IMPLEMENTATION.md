@@ -12,7 +12,7 @@
 > 前向时用 PyTorch 反量化回 BF16，再走原来的 GEMM。
 >
 > 状态（2026-12-02，commit `73585c5`）：阶段 1 已实现并接入 CLI/Server；
-> Triton 融合（阶段 2）未开始。
+> 阶段 2（Triton dequant-GEMM）已实现，见 [LEARN_10](LEARN_10_QUANTIZED_GEMM.md)。
 
 ---
 
@@ -26,7 +26,7 @@
 4. 为什么量化放在 CPU 上做？8B 的加载峰值是多少？
 5. 量化后 CUDA Graph、前缀缓存、连续批处理还能不能用？
 6. 精度怎么验收？实测数字是多少？
-7. 这一版为什么**不提速**，阶段 2 准备怎么做？
+7. 这一版为什么**不提速**？阶段 2 怎么做、加速了多少？
 
 ---
 
@@ -41,7 +41,8 @@
 | 反量化位置 | PyTorch，GEMM 之前 | 先验证正确性；不做 kernel 也能跑通全链路 |
 | 默认值 | `--quant none` | 现有 100+ 测试与性能基线完全不变 |
 
-**明确不做**：W8A8、INT4、KV cache INT8、GPTQ/AWQ 权重导入、Triton dequant-GEMM。
+**阶段 1 不做**：W8A8、INT4、KV cache INT8、GPTQ/AWQ 权重导入；Triton
+dequant-GEMM 是阶段 2，见 [LEARN_10](LEARN_10_QUANTIZED_GEMM.md)。
 这些在原理篇 §7 的阶段 2~5，等阶段 1 的精度/显存门禁通过后再逐级做。
 
 验收标准（原理篇 §7.1）：
@@ -476,7 +477,7 @@ W8A16 里可接受，阶段 2 会用同一脚本继续盯住。
 
 ---
 
-## 9. 阶段 2 预告：Triton dequant-GEMM
+## 9. 阶段 2：Triton dequant-GEMM（已实现）
 
 阶段 1 的 `QuantLinear.forward` 等价于：
 
@@ -485,20 +486,19 @@ W8A16 里可接受，阶段 2 会用同一脚本继续盯住。
 ```
 
 权重带宽反而变成 `1 + 2 + 2 = 5 B/param` 的读写，所以不会快。
-阶段 2 要把反量化放进 GEMM 的加载路径：
+阶段 2（`qwen3/kernels/dequant_gemm.py`）在 kernel 里读 INT8、乘 scale、
+直接做 BF16 `tl.dot`，不再生成临时权重。
 
-```text
-读 INT8 权重 (1 B/param) → 在寄存器/共享内存里乘 scale → 直接参与 MMA
-```
+实测（decode ms/tok）：
 
-预期收益（原理篇 §6，待实测）：
+| 模型 | batch | 阶段 1 | 阶段 2 | 阶段 2 vs 阶段 1 | 阶段 2 vs BF16 |
+|---|---:|---:|---:|---:|---:|
+| 0.6B | 1 | 10.80 | 9.39 | 1.15x | 0.57x |
+| 8B | 1 | 87.51 | 18.29 | **4.78x** | 0.92x |
 
-- decode（B=1，带宽受限）：权重读减半，理论 1.5~1.9x；
-- prefill（算力受限）：收益小，甚至可能因反量化指令变慢；
-- 需要处理：scale 广播、INT4 pack、split-K、CUDA Graph 捕获前 warmup。
-
-阶段 2 的验收会复用本篇的脚本，把“精度”与“速度”分开看：
-精度门禁不变，速度看 `bench_batched.py --quant int8` 的 decode tok/s。
+结论：阶段 2 消除了阶段 1 的反量化灾难（8B 接近 BF16），但 W8A16 的
+净收益仍是显存；只有 lm_head 融合后 8B 比 BF16 快 1.43x。完整设计、微基准、
+调度策略与“为什么 0.6B 仍慢”见 [LEARN_10](LEARN_10_QUANTIZED_GEMM.md)。
 
 ---
 
@@ -537,6 +537,7 @@ W8A16 里可接受，阶段 2 会用同一脚本继续盯住。
 | 文件 | 作用 |
 |---|---|
 | `qwen3/quant.py` | 量化核心：`QuantWeight` / `QuantLinear` / `QuantEmbedding` / `quantize_model` |
+| `qwen3/kernels/dequant_gemm.py` | 阶段 2 融合 dequant-GEMM（decode） |
 | `qwen3/weights.py` | 加载链路：`quant="int8"` 时 CPU 量化后再上 GPU |
 | `qwen3/__init__.py` | 导出量化 API |
 | `main.py` / `server.py` / `bench.py` / `bench_batched.py` | `--quant {none,int8}` 入口 |
@@ -545,3 +546,4 @@ W8A16 里可接受，阶段 2 会用同一脚本继续盯住。
 | `scripts/check_quant_accuracy.py` | BF16 vs INT8 对比脚本 / 报告数据 |
 | `results/quant_*.json` | 实测原始数据 |
 | `docs/LEARN_08_QUANTIZATION.md` | 原理篇（格式、路线、kernel 设计） |
+| `docs/LEARN_10_QUANTIZED_GEMM.md` | 阶段 2 融合 kernel / 调度 / 加速实测 |

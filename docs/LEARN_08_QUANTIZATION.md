@@ -583,7 +583,7 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 
 ---
 
-## 7. 本项目的落地方案（阶段 1 已实现，阶段 2+ 计划）
+## 7. 本项目的落地方案（阶段 1/2 已实现，阶段 3+ 计划）
 
 ### 7.1 阶段划分
 
@@ -591,13 +591,14 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 |---|---|---|---|
 | 0 | 原理/设计（本篇） | ✅ | 文档 |
 | 1 | INT8 per-channel 权重 + PyTorch 反量化 | ✅ 已实现（[LEARN_09](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)） | 精度门禁、显存 2×、可生成 |
-| 2 | Triton dequant-GEMM（INT8） | ⏳ | decode 提速数据、图兼容 |
+| 2 | Triton dequant-GEMM（INT8） | ✅ 已实现（[LEARN_10](LEARN_10_QUANTIZED_GEMM.md)） | decode 提速数据、图兼容 |
 | 3 | INT4 group=128（packed） | ⏳ | 显存 4×、精度门禁 |
 | 4 | KV cache INT8 | ⏳ | 长上下文显存/精度 |
 | 5 | 可选：W8A8 / FP8 存储 / GPTQ 导入 | 可选 | 视需求 |
 
-阶段 1 先用"预反量化 + 现有 BF16 GEMM"把**正确性和精度**跑通，
-不追求性能；阶段 2 再换 kernel 内反量化拿带宽收益。这样每一步都有可回退的基线。
+阶段 1 先用"预反量化 + 现有 BF16 GEMM"把**正确性和精度**跑通；
+阶段 2 再换 kernel 内反量化，消除临时 BF16 权重。实测阶段 2 相对阶段 1
+在 8B 上快 3~5x，但相对 cuBLAS BF16 仍未全面胜出——W8A16 的主收益是显存。
 
 ### 7.2 与现有代码的接口
 
@@ -744,6 +745,8 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 | 压测入口 | `bench_batched.py`、`bench_server.py` |
 | 指标口径 | `docs/LEARN_07_BENCHMARK_METRICS.md` |
 | 阶段 1 实现与实测 | `docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md` |
+| 阶段 2 融合 kernel | `qwen3/kernels/dequant_gemm.py` |
+| 阶段 2 实现与实测 | `docs/LEARN_10_QUANTIZED_GEMM.md` |
 
 ### 11.2 参考论文
 
@@ -762,9 +765,9 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 实测（显存、PPL、logits、生成一致性、prefill 开销）与踩坑见
 [LEARN_09](LEARN_09_QUANTIZATION_IMPLEMENTATION.md)。
 
-阶段 2（Triton dequant-GEMM）完成后回填：
+阶段 2（Triton dequant-GEMM）已完成，实测与结论见
+[LEARN_10](LEARN_10_QUANTIZED_GEMM.md)：
 
-- decode 提速数据（不同 batch / 上下文长度）；
-- 与 cuBLAS BF16 的 kernel 级对比；
-- CUDA Graph 兼容性与捕获开销；
-- 小 M（`down_proj`）的 split-K 决策。
+- 阶段 2 相对阶段 1：8B decode 快 3~5x，0.6B 快 1.1~1.15x；
+- 相对 BF16：8B 约 0.92x（接近），0.6B 0.57~0.64x；lm_head 8B 快 1.43x；
+- 结论：W8A16 继续优化 kernel 很难全面胜出 BF16；下一步是 W8A8/INT8 TC。

@@ -160,7 +160,7 @@ prefill 融合 + decode 工程优化（v2.1/v2.2）+ CUDA Graph 图池（v3.0）
 | P1 | prefix caching 阶段 2（部分命中） | 多轮对话：历史前缀复用（59.5→45.6ms） | 高 | [x] |
 | P1 | SSE 流式输出 + 断开取消 | OpenAI 兼容 + TTFT 可测 | 中 | [x] |
 | P1 | `/metrics` 可观测性 | Prometheus 指标（含 TTFT） | 低 | [x] |
-| P1 | 权重 INT8 量化 | 带宽需求减半（0.75 → 0.4ms 下限） | 高 | [~] 阶段 1 完成：INT8 per-channel，显存 0.51x（[LEARN_09](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md)）；Triton 融合待做 |
+| P1 | 权重 INT8 量化 | 带宽需求减半（0.75 → 0.4ms 下限） | 高 | [~] 阶段 1/2 完成：INT8 per-channel + Triton dequant-GEMM（[LEARN_10](docs/LEARN_10_QUANTIZED_GEMM.md)）；8B 接近 BF16，W8A8 待做 |
 | P2 | split-K decode kernel | 长上下文 decode 提速 | 中 | [ ] |
 | P2 | chunked prefill | 长 prompt 切片，短请求 TTFT 2.7x | 高 | [x] |
 | P2 | 优先级调度 + 抢占 | 短请求不饿死 | 中 | [ ] |

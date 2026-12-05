@@ -12,6 +12,7 @@
 | `multimodel/server_*.json` | 各模型 HTTP 并发 1/2/4/8（每档 16 请求） | `bench_server.py` |
 | `multimodel/stability_*.json` | 各模型 120s 长稳（并发 8） | `bench_server.py --duration 120` |
 | `quant_*.json` | 量化 BF16 vs INT8（显存/PPL/logits/生成） | `scripts/check_quant_accuracy.py` |
+| `quant_gemm/*.json` | 阶段 2 微基准 + 端到端（BF16/阶段1/融合） | `scripts/bench_quant_gemm.py`、`bench_batched.py` |
 
 报告入口：
 

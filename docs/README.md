@@ -1,6 +1,6 @@
 # 学习文档（docs）
 
-九篇，围绕“从零实现 Qwen3 推理引擎”的**真实代码与实测数据**。每篇可独立阅读，
+十篇，围绕“从零实现 Qwen3 推理引擎”的**真实代码与实测数据**。每篇可独立阅读，
 也可以按下面的路线读。所有文档以中文写作，代码片段来自仓库当前实现。
 
 ## 1. 读哪几篇（按目标）
@@ -9,7 +9,7 @@
 |---|---|---|
 | 第一次通读 | 01 → 02 → 03 → 04 | 流式 / 前缀缓存 / 调度 / 测试，四篇覆盖一条请求的完整生命周期 |
 | 想调性能 | 07 → 04 → 02 / 06 | 先懂指标口径，再看压测与缓存/块池；避免“数字变大但体验变差” |
-| 想学量化 | 08 → 09 | 08 讲原理与设计，09 讲阶段 1 的真实实现、实测与踩坑 |
+| 想学量化 | 08 → 09 → 10 | 08 原理，09 阶段 1（显存/精度），10 阶段 2（Triton 加速与结论） |
 | 面试复习 | 每篇 §0 + 自测题 + 代码地图 | 重点数字：02 §7.6、07 §2/§6、09 §7 |
 | 排查线上问题 | 06 → 02 → 03 → 07 | 块池状态机 → 前缀缓存 → 调度 → 指标，按“状态/命中/排队/观测”顺序 |
 
@@ -26,6 +26,7 @@
 | 07 | [LEARN_07_BENCHMARK_METRICS.md](LEARN_07_BENCHMARK_METRICS.md) | 压测指标：吞吐/延迟/资源/可靠性/缓存口径与陷阱 | `bench_batched.py`、`bench_server.py`、`monitoring.py` | ✅ 已实现 |
 | 08 | [LEARN_08_QUANTIZATION.md](LEARN_08_QUANTIZATION.md) | 量化原理：格式/粒度、W8A16/W4A16/W8A8、GPTQ/AWQ/SmoothQuant、dequant-GEMM、KV INT8 | `qwen3/quant.py`、`weights.py`、`attention.py`、`mlp.py`、`kernels/`（阶段 2 计划） | 📐 原理/设计；阶段 1 已落地 |
 | 09 | [LEARN_09_QUANTIZATION_IMPLEMENTATION.md](LEARN_09_QUANTIZATION_IMPLEMENTATION.md) | 量化实现：对称 INT8 per-channel、QuantLinear/QuantEmbedding、tied 共享、CPU 量化、精度门禁与实测 | `qwen3/quant.py`、`weights.py`、`tests/unit/test_quant.py` | ✅ 阶段 1 |
+| 10 | [LEARN_10_QUANTIZED_GEMM.md](LEARN_10_QUANTIZED_GEMM.md) | 量化加速：Triton dequant-GEMM、tile/调度策略、微基准与端到端结论 | `qwen3/kernels/dequant_gemm.py`、`scripts/bench_quant_gemm.py` | ✅ 阶段 2 |
 
 ## 3. 每篇的结构
 
@@ -50,16 +51,16 @@
   （例如 `PREFIX_CACHE.md` 已并入 LEARN_02）。
 - **状态标记**：✅ 已实现 / 📐 设计或原理 / ⏳ 计划。
 
-## 4. 质量检查（2026-12-02）
+## 4. 质量检查（2026-12-05）
 
 本次整理做了以下检查：
 
 | 检查项 | 结果 |
 |---|---|
-| Markdown 本地链接 | 23 个 `.md`，**0 个断链** |
+| Markdown 本地链接 | 24 个 `.md`，**0 个断链** |
 | 测试数量/状态 | 109 个用例（CPU 98 / GPU 11），与 TESTING/LEARN_04 一致 |
 | 量化数据 | 0.6B/1.7B/4B/8B 的 `results/quant_*.json` 与 README/LEARN_09/BENCHMARK_MULTIMODEL 一致 |
-| 代码引用 | `quant.py`、`weights.py`、`--quant`、测试文件均存在 |
+| 代码引用 | `quant.py`、`kernels/dequant_gemm.py`、`weights.py`、`--quant`、测试文件均存在 |
 | 过期表述 | 修正 LEARN_02 头部重复链接、LEARN_08 “100 个测试”、TESTING “e2e 待建”等 |
 
 ### 逐篇简评
@@ -74,18 +75,21 @@
 | 06 块池状态机 | 1012 行，四态/迁移/不变量/COW 最深入 | 初学者容易迷路，先读 02 再看 |
 | 07 指标 | 口径与误区（10 条）非常实用 | 缺“同一份 JSON 手算”的完整示例 |
 | 08 量化原理 | 从 Roofline 到 GPTQ/AWQ/kernel 设计，覆盖面广 | §4.3 kernel 是设计稿，性能数字是估算 |
-| 09 量化实现 | 公式→代码→加载→实测→踩坑，可追溯到 JSON/commit | 只覆盖阶段 1，Triton 融合未开始 |
+| 09 量化实现 | 公式→代码→加载→实测→踩坑，可追溯到 JSON/commit | 只覆盖阶段 1 的显存/精度 |
+| 10 量化加速 | 融合 kernel 设计、按层调度、微基准+端到端，结论诚实 | W8A16 仍难全面胜出 BF16，W8A8 未做 |
 
 > 结论：01/02/03/06 是“机制讲解”的主力，04/07 是“怎么证明”的主力，
-> 08/09 是“量化从原理到落地”的连续阅读。整体质量足以作为求职作品集，
+> 08/09/10 是“量化从原理到落地再到加速”的连续阅读。整体质量足以作为求职作品集，
 > 但 05 偏短、08 的 kernel 章节仍是设计稿，这两处最值得后续补强。
 
 已知缺口（不是错误，是下一步可补的内容）：
 
 - **05 监控篇**相对短；已补“动手实验”，但没有真实训练任务的端到端截图。
 - **07 指标篇**的实测数字来自 2026-12-02 的标准重跑；换卡/换负载要重跑。
-- **08 原理篇 §4.3** 的 Triton dequant-GEMM 仍是设计稿，性能数字是估算；
-  阶段 2 实现后要把实测回填。
+- **08 原理篇 §4.3** 的 Triton dequant-GEMM 已在 LEARN_10 实现；但 W8A16
+  仍难全面胜出 BF16，W8A8/INT8 Tensor Core 还没做。
+- **10 量化加速** 的结论是“相对阶段 1 快、相对 BF16 8B 接近”，0.6B 仍慢；
+  真正的净加速需要 W8A8 或更优 kernel。
 - **02/06** 的块池/前缀缓存数据是历史压测结果；如果改了淘汰/COW 逻辑，
   必须重跑 `tests/unit/test_prefix_cache.py` 与 `bench_batched.py`。
 - 性能数字以 [BENCHMARK_STANDARD.md](../BENCHMARK_STANDARD.md) 为唯一口径，

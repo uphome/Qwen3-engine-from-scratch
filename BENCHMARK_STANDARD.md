@@ -149,6 +149,7 @@ python scripts/make_bench_report.py \
 | 前缀缓存命中 | 同一 prompt 连发两次；记录 `hit_blocks`、TTFT | [docs/LEARN_02_PREFIX_CACHE.md](docs/LEARN_02_PREFIX_CACHE.md) §7.6（历史口径，复测需按本标准） |
 | chunked prefill / 长上下文 | 加大 input 到 1k~4k；`QWEN3_CHUNK_SIZE` | [docs/LEARN_03_SCHEDULING.md](docs/LEARN_03_SCHEDULING.md) |
 | 量化显存/精度 | `--quant int8`；固定文本 | [docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md) §7 |
+| 量化 decode 速度 | 同一标准 decode，对比 BF16 / 阶段1 / 融合 | [docs/LEARN_10_QUANTIZED_GEMM.md](docs/LEARN_10_QUANTIZED_GEMM.md) §6 |
 | kernel / 消融 | `--no-graph`、`QWEN3_*` 开关 | [历史归档](docs/archive/PERFORMANCE_HISTORY.md) 附录 |
 
 ## 6. 历史口径（不再用于对比）

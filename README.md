@@ -117,7 +117,7 @@ python scripts/check_quant_accuracy.py --model /data/hjt1/Qwen3-0.6B \
 ├── profile_decode.py     # prefill/decode 步 kernel 时间剖析
 ├── integrations/         # 训练侧集成示例（GRPO 监控）
 ├── scripts/              # 工具脚本（模型下载 / 压测编排 / 报告生成 / 量化精度门禁）
-├── docs/                 # 学习文档（9 篇，结合代码逐段讲解）
+├── docs/                 # 学习文档（10 篇，结合代码逐段讲解）
 ├── BENCHMARK_STANDARD.md # 压测唯一口径（硬件/负载/指标/复现）
 ├── BENCHMARK.md          # 0.6B 标准报告（自动生成）
 ├── BENCHMARK_MULTIMODEL.md   # 多模型标准报告（0.6B~8B）
@@ -257,7 +257,7 @@ Prefill/Decode 占比、算子级 CUDA 耗时排名。
 | 4 | 6.01 | 384.7 | 86.1 ms | 123.7 ms | 676 ms | 0.0% |
 | 8 | 10.78 | 689.6 | 88.3 ms | 91.6 ms | 744 ms | 0.0% |
 
-### 6. 量化阶段 1（W8A16，`--quant int8`）
+### 6. 量化（阶段 1 显存 + 阶段 2 融合 kernel）
 
 0.6B 实测：常驻显存 **1156.9 → 589.4 MiB（0.51x）**，PPL 比 **0.995**，
 logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整矩阵
@@ -265,12 +265,15 @@ logits cosine **0.99915**，贪心生成 **16/16** 一致。1.7B/4B/8B 的完整
 [BENCHMARK_MULTIMODEL.md §6](BENCHMARK_MULTIMODEL.md) 与
 [docs/LEARN_09](docs/LEARN_09_QUANTIZATION_IMPLEMENTATION.md) §7。
 
-> 阶段 1 只省显存，不追求速度（prefill 有反量化开销）；Triton dequant-GEMM
-> 是阶段 2。
+> 阶段 2（Triton dequant-GEMM）已实现：8B decode 从阶段 1 的 87.5 降到
+> 18.3 ms/tok（4.8x），接近 BF16 的 16.75 ms（0.92x）；0.6B 从 10.8 降到
+> 9.4 ms（1.15x），但仍慢于 BF16 的 5.37 ms。lm_head 融合后 8B 比 BF16
+> 快 1.43x。结论：W8A16 的主收益仍是显存，净加速需 W8A8。详见
+> [docs/LEARN_10_QUANTIZED_GEMM.md](docs/LEARN_10_QUANTIZED_GEMM.md)。
 
 ## 文档
 
-- [docs/](docs/) — **学习文档（9 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理 / 量化实现；索引含阅读路线与质量检查
+- [docs/](docs/) — **学习文档（10 篇，结合代码逐段讲解）**：流式 / 前缀缓存 / 调度 / 测试压测 / 训推同机监控 / 块池状态机 / 压测指标 / 量化原理 / 量化实现 / 量化加速；索引含阅读路线与质量检查
 - [API.md](API.md) — OpenAI 兼容 API 与 `/metrics`
 - [TESTING.md](TESTING.md) — 测试矩阵与压测复现
 - [BENCHMARK_STANDARD.md](BENCHMARK_STANDARD.md) — **压测唯一口径**（硬件/负载/指标/复现）

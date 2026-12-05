@@ -7,6 +7,24 @@
 
 ---
 
+## 2026-12-05 — 量化阶段 2：Triton dequant-GEMM
+
+- 新增 `qwen3/kernels/dequant_gemm.py`：INT8 权重在 Triton 寄存器内反量化，
+  直接做 BF16 `tl.dot`，不再生成临时 BF16 权重
+- `QuantLinear` 增加 decode 调度：序列维 S==1 且权重大小达到阈值时走融合
+  kernel；prefill/CPU/小层回退阶段 1；`QWEN3_QUANT_GEMM=pytorch` 可强制回退
+- 测试：`tests/kernels/test_dequant_gemm.py`（8 个 GPU 用例）；全量 117 个
+  （CPU 98 / GPU 19）
+- 微基准 `scripts/bench_quant_gemm.py` + 端到端 `bench_batched --quant int8`：
+  - 相对阶段 1：8B decode **4.5~4.8x**，0.6B 1.1~1.15x；
+  - 相对 BF16：8B decode 0.86~0.92x（接近），0.6B 0.57~0.64x；
+  - lm_head 8B 融合后 **1.43x** 于 BF16；
+  - 结论：W8A16 净收益仍是显存，全面加速需 W8A8/INT8 Tensor Core
+- 文档：`docs/LEARN_10_QUANTIZED_GEMM.md`（设计/调度/微基准/端到端/踩坑）；
+  LEARN_08/09、docs 索引、README、TESTING、ENGINE_COMPARISON 同步
+
+---
+
 ## 2026-12-02 — 统一压测标准
 
 - 新增 `BENCHMARK_STANDARD.md`：硬件/负载/指标/复现的唯一口径

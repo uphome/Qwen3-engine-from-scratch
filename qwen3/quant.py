@@ -1,16 +1,17 @@
 """
-INT8 权重量化（阶段 1：W8A16，per-channel，PyTorch 反量化）
+INT8 权重量化（W8A16：阶段 1 PyTorch 反量化 + 阶段 2 Triton dequant-GEMM）
 
-这一层只做一件事：把 ``nn.Linear`` / ``nn.Embedding`` 的 BF16/FP16 权重
-换成 **INT8 + 每输出通道一个 scale**，前向时在 PyTorch 里反量化回激活 dtype，
-再走原来的 GEMM / embedding gather。
+权重存储为 INT8 + 每输出通道 FP16 scale。前向有两条路径：
 
-为什么阶段 1 这样做
--------------------
-- 目标先验证**正确性与显存**，不追求速度；
-- 反量化用 PyTorch 张量运算，容易和 BF16 基线逐层对照；
-- 权重常驻显存从 2 字节/参数降到约 1 字节/参数（INT8 + FP16 scale），
-  阶段 2 再把"反量化 + GEMM"融合进 Triton kernel 拿带宽收益。
+- **阶段 2（decode，默认）**：`qwen3/kernels/dequant_gemm.py` 在 Triton
+  寄存器里反量化，直接参与 BF16 GEMM；只对“权重大、decode 带宽占比高”的层
+  （lm_head、8B 大层）启用。
+- **阶段 1（prefill / 小层 / CPU）**：先用 PyTorch 反量化成 BF16，再走
+  `F.linear`；实现简单，但会多读写一份临时 BF16 权重。
+
+阶段 1 验证了正确性与显存（常驻约 0.5x）；阶段 2 的目标是消除阶段 1 的
+反量化开销。实测阶段 2 相对阶段 1 在 8B 上快 3~5x，但相对 cuBLAS BF16
+仍略慢；W8A16 的主要收益仍是显存，不是全面加速（详见 LEARN_10）。
 
 量化公式（对称、per-output-channel）
 ------------------------------------
@@ -40,6 +41,8 @@ Parameter。量化时必须让两者共享同一份 ``QuantWeight``：
 """
 
 from __future__ import annotations
+
+import os
 
 import torch
 import torch.nn as nn
@@ -125,9 +128,15 @@ class QuantWeight(nn.Module):
 class QuantLinear(nn.Module):
     """用 INT8 权重存储、前向时反量化的 ``nn.Linear`` 替代品。
 
-    阶段 1 的反量化发生在 GEMM 之前：每次 forward 都会生成一份临时的
-    BF16/FP16 权重。它换来的是**常驻显存**减半，而不是速度；阶段 2 会把
-    ``dequant + matmul`` 融进 Triton kernel，避免这份临时权重。
+    两条前向路径：
+
+    - **decode（阶段 2）**：M 很小、权重带宽占比高，走
+      ``qwen3/kernels/dequant_gemm.py`` 的融合 kernel，避免临时 BF16 权重；
+    - **prefill / CPU / 小矩阵（阶段 1 回退）**：先反量化成 BF16，再走
+      普通 ``F.linear``。
+
+    是否走融合 kernel 由 ``_use_fused`` 决定；``QWEN3_QUANT_GEMM=pytorch``
+    可强制回退做消融。
     """
 
     def __init__(
@@ -171,9 +180,40 @@ class QuantLinear(nn.Module):
         return module
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # 反量化到激活 dtype：BF16 模型里 x 是 BF16，GEMM 就是 BF16 GEMM。
+        # 阶段 2：decode（M 很小）走融合 dequant-GEMM；prefill/CPU/带 bias
+        # 继续走 PyTorch 反量化，避免在 compute-bound 的 prefill 上引入
+        # 反量化指令开销。
+        if self._use_fused(x):
+            from .kernels.dequant_gemm import dequant_gemm
+            return dequant_gemm(
+                x,
+                self.quant_weight.weight_int8,
+                self.quant_weight.weight_scale,
+                self.out_features,
+            )
+        # 阶段 1 回退：反量化到激活 dtype，再做普通 GEMM。
         weight = self.quant_weight.dequantize(x.dtype)
         return F.linear(x, weight, self.bias)
+
+    def _use_fused(self, x: torch.Tensor) -> bool:
+        if os.environ.get("QWEN3_QUANT_GEMM", "triton").lower() == "pytorch":
+            return False
+        if not x.is_cuda or x.dtype != torch.bfloat16 or self.bias is not None:
+            return False
+        if x.shape[-1] != self.in_features:
+            return False
+        # 只对 decode 步生效：最后一维之前是序列维，decode 的 S=1；
+        # prefill 的 S>1 继续走 PyTorch 反量化，避免在 compute-bound 的
+        # prefill 上引入融合 kernel 的 tile 开销。
+        if x.dim() < 2 or x.shape[-2] != 1:
+            return False
+        max_m = int(os.environ.get("QWEN3_QUANT_GEMM_MAX_M", "64"))
+        if x.numel() // self.in_features > max_m:
+            return False
+        # 小矩阵上 Triton 的 tile 启动/占用不如 cuBLAS，阶段 2 只对
+        # “权重大、decode 带宽占比高”的层走融合 kernel（lm_head / 8B 大层）。
+        min_elems = int(os.environ.get("QWEN3_QUANT_GEMM_MIN_ELEMS", "16000000"))
+        return self.out_features * self.in_features >= min_elems
 
     def extra_repr(self) -> str:
         return (f"in_features={self.in_features}, out_features={self.out_features}, "
