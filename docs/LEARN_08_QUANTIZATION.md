@@ -594,7 +594,7 @@ norm、采样、启动开销；0.6B 的权重带宽利用率只有 13%，减半�
 | 2 | Triton dequant-GEMM（INT8） | ✅ 已实现（[LEARN_10](LEARN_10_QUANTIZED_GEMM.md)） | decode 提速数据、图兼容 |
 | 3 | INT4 group=128（packed） | ⏳ | 显存 4×、精度门禁 |
 | 4 | KV cache INT8 | ⏳ | 长上下文显存/精度 |
-| 5 | 可选：W8A8 / FP8 存储 / GPTQ 导入 | 可选 | 视需求 |
+| 5 | W8A8 / FP8 存储 / GPTQ 导入 | [~] W8A8 decode 已实现（[LEARN_11](LEARN_11_W8A8.md)）；FP8/GPTQ 待做 | 视需求 |
 
 阶段 1 先用"预反量化 + 现有 BF16 GEMM"把**正确性和精度**跑通；
 阶段 2 再换 kernel 内反量化，消除临时 BF16 权重。实测阶段 2 相对阶段 1

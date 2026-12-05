@@ -269,8 +269,8 @@ def main():
                         help="跑正式基准前预热（推荐 GPU 上开启）")
     parser.add_argument("--no-graph", action="store_true",
                         help="禁用 CUDA Graph decode（默认开，QWEN3_CUDA_GRAPH=0 亦可）")
-    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8"],
-                        help="权重量化：none（默认，BF16）| int8（W8A16 per-channel）")
+    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8", "w8a8"],
+                        help="权重量化：none（默认，BF16）| int8（W8A16）| w8a8（权重/激活 INT8）")
     parser.add_argument("--json-out", type=str, default=None,
                         help="把结果保存为 JSON（压测报告用）")
     args = parser.parse_args()

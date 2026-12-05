@@ -936,8 +936,8 @@ def main():
     parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--no-graph", action="store_true",
                         help="禁用 CUDA Graph decode（默认开，QWEN3_CUDA_GRAPH=0 亦可）")
-    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8"],
-                        help="权重量化：none（默认，BF16）| int8（W8A16 per-channel，阶段 1）")
+    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8", "w8a8"],
+                        help="权重量化：none（默认，BF16）| int8（W8A16）| w8a8（权重/激活 INT8）")
     parser.add_argument("--verbose", "-v", action="count", default=0,
                         help="日志级别加强 (-v = DEBUG；默认 INFO)")
     parser.add_argument("--no-log-file", action="store_true",

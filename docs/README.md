@@ -1,6 +1,6 @@
 # 学习文档（docs）
 
-十篇，围绕“从零实现 Qwen3 推理引擎”的**真实代码与实测数据**。每篇可独立阅读，
+十一篇，围绕“从零实现 Qwen3 推理引擎”的**真实代码与实测数据**。每篇可独立阅读，
 也可以按下面的路线读。所有文档以中文写作，代码片段来自仓库当前实现。
 
 ## 1. 读哪几篇（按目标）
@@ -9,7 +9,7 @@
 |---|---|---|
 | 第一次通读 | 01 → 02 → 03 → 04 | 流式 / 前缀缓存 / 调度 / 测试，四篇覆盖一条请求的完整生命周期 |
 | 想调性能 | 07 → 04 → 02 / 06 | 先懂指标口径，再看压测与缓存/块池；避免“数字变大但体验变差” |
-| 想学量化 | 08 → 09 → 10 | 08 原理，09 阶段 1（显存/精度），10 阶段 2（Triton 加速与结论） |
+| 想学量化 | 08 → 09 → 10 → 11 | 08 原理，09 W8A16 显存，10 融合 kernel，11 W8A8/激活量化 |
 | 面试复习 | 每篇 §0 + 自测题 + 代码地图 | 重点数字：02 §7.6、07 §2/§6、09 §7 |
 | 排查线上问题 | 06 → 02 → 03 → 07 | 块池状态机 → 前缀缓存 → 调度 → 指标，按“状态/命中/排队/观测”顺序 |
 
@@ -27,6 +27,7 @@
 | 08 | [LEARN_08_QUANTIZATION.md](LEARN_08_QUANTIZATION.md) | 量化原理：格式/粒度、W8A16/W4A16/W8A8、GPTQ/AWQ/SmoothQuant、dequant-GEMM、KV INT8 | `qwen3/quant.py`、`weights.py`、`attention.py`、`mlp.py`、`kernels/`（阶段 2 计划） | 📐 原理/设计；阶段 1 已落地 |
 | 09 | [LEARN_09_QUANTIZATION_IMPLEMENTATION.md](LEARN_09_QUANTIZATION_IMPLEMENTATION.md) | 量化实现：对称 INT8 per-channel、QuantLinear/QuantEmbedding、tied 共享、CPU 量化、精度门禁与实测 | `qwen3/quant.py`、`weights.py`、`tests/unit/test_quant.py` | ✅ 阶段 1 |
 | 10 | [LEARN_10_QUANTIZED_GEMM.md](LEARN_10_QUANTIZED_GEMM.md) | 量化加速：Triton dequant-GEMM、tile/调度策略、微基准与端到端结论 | `qwen3/kernels/dequant_gemm.py`、`scripts/bench_quant_gemm.py` | ✅ 阶段 2 |
+| 11 | [LEARN_11_W8A8.md](LEARN_11_W8A8.md) | W8A8：激活 per-token 量化、INT8 Tensor Core、outlier/SmoothQuant、实测 | `qwen3/kernels/w8a8_gemm.py`、`tests/kernels/test_w8a8_gemm.py` | ✅ 阶段 3a |
 
 ## 3. 每篇的结构
 
@@ -57,10 +58,10 @@
 
 | 检查项 | 结果 |
 |---|---|
-| Markdown 本地链接 | 24 个 `.md`，**0 个断链** |
-| 测试数量/状态 | 109 个用例（CPU 98 / GPU 11），与 TESTING/LEARN_04 一致 |
-| 量化数据 | 0.6B/1.7B/4B/8B 的 `results/quant_*.json` 与 README/LEARN_09/BENCHMARK_MULTIMODEL 一致 |
-| 代码引用 | `quant.py`、`kernels/dequant_gemm.py`、`weights.py`、`--quant`、测试文件均存在 |
+| Markdown 本地链接 | 25 个 `.md`，**0 个断链** |
+| 测试数量/状态 | 126 个用例（CPU 98 / GPU 28），与 TESTING/LEARN_04 一致 |
+| 量化数据 | W8A16 的 `results/quant_*.json` 与 W8A8 的 `results/quant_gemm/*w8a8*` 均已入库，和 README/LEARN_09/10/11 一致 |
+| 代码引用 | `quant.py`、`kernels/dequant_gemm.py`、`kernels/w8a8_gemm.py`、`weights.py`、`--quant`、测试文件均存在 |
 | 过期表述 | 修正 LEARN_02 头部重复链接、LEARN_08 “100 个测试”、TESTING “e2e 待建”等 |
 
 ### 逐篇简评
@@ -76,10 +77,11 @@
 | 07 指标 | 口径与误区（10 条）非常实用 | 缺“同一份 JSON 手算”的完整示例 |
 | 08 量化原理 | 从 Roofline 到 GPTQ/AWQ/kernel 设计，覆盖面广 | §4.3 kernel 是设计稿，性能数字是估算 |
 | 09 量化实现 | 公式→代码→加载→实测→踩坑，可追溯到 JSON/commit | 只覆盖阶段 1 的显存/精度 |
-| 10 量化加速 | 融合 kernel 设计、按层调度、微基准+端到端，结论诚实 | W8A16 仍难全面胜出 BF16，W8A8 未做 |
+| 10 量化加速 | 融合 kernel 设计、按层调度、微基准+端到端，结论诚实 | W8A16 仍难全面胜出 BF16 |
+| 11 W8A8 | 激活量化/INT8 TC/SmoothQuant 理论+实现+实测 | 8B 贪心 11/16，SmoothQuant 未做 |
 
 > 结论：01/02/03/06 是“机制讲解”的主力，04/07 是“怎么证明”的主力，
-> 08/09/10 是“量化从原理到落地再到加速”的连续阅读。整体质量足以作为求职作品集，
+> 08/09/10/11 是“量化从原理到 W8A16/W8A8”的连续阅读。整体质量足以作为求职作品集，
 > 但 05 偏短、08 的 kernel 章节仍是设计稿，这两处最值得后续补强。
 
 已知缺口（不是错误，是下一步可补的内容）：

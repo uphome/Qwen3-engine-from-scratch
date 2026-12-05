@@ -12,7 +12,7 @@
 | `multimodel/server_*.json` | 各模型 HTTP 并发 1/2/4/8（每档 16 请求） | `bench_server.py` |
 | `multimodel/stability_*.json` | 各模型 120s 长稳（并发 8） | `bench_server.py --duration 120` |
 | `quant_*.json` | 量化 BF16 vs INT8（显存/PPL/logits/生成） | `scripts/check_quant_accuracy.py` |
-| `quant_gemm/*.json` | 阶段 2 微基准 + 端到端（BF16/阶段1/融合） | `scripts/bench_quant_gemm.py`、`bench_batched.py` |
+| `quant_gemm/*.json` | 阶段 2/3 微基准 + 端到端（W8A16/W8A8、精度） | `scripts/bench_quant_gemm.py`、`bench_batched.py`、`check_quant_accuracy.py` |
 
 报告入口：
 
@@ -30,6 +30,7 @@
 | `legacy/engine_deep.json` / `server_deep.json` / `stability_deep.json` | 0.6B，input 32–256 / output 32–128，HTTP 每档 32 请求 |
 | `legacy/engine_1.7b.json` / `engine_4b.json` / `engine_8b.json` | 早期单模型验证 |
 | `legacy/engine_qwen3_*.json` | 更早的多模型扫描 |
+| `legacy/quant_w8a8_experiments/` | W8A8 prefill/clipping 等失败/对照实验，证据保留，不参与结论 |
 
 这些文件不会再被 README / BENCHMARK* / 学习文档引用为标准数字；
 需要引用时请明确写“历史口径”。CHANGELOG 里提到的旧路径已统一移到 `legacy/`。

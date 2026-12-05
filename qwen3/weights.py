@@ -67,8 +67,8 @@ def load_weights_from_hf(
     from transformers import AutoModelForCausalLM
 
     quant_mode = (quant or "none").lower()
-    if quant_mode not in ("none", "int8"):
-        raise ValueError(f"不支持的量化模式: {quant}（目前只有 int8）")
+    if quant_mode not in ("none", "int8", "w8a8"):
+        raise ValueError(f"不支持的量化模式: {quant}（支持 int8 / w8a8）")
 
     print(f"Loading HuggingFace model: {model_name} ...")
     hf_model = AutoModelForCausalLM.from_pretrained(
@@ -132,8 +132,8 @@ def load_weights_from_safetensors(
     import safetensors
 
     quant_mode = (quant or "none").lower()
-    if quant_mode not in ("none", "int8"):
-        raise ValueError(f"不支持的量化模式: {quant}（目前只有 int8）")
+    if quant_mode not in ("none", "int8", "w8a8"):
+        raise ValueError(f"不支持的量化模式: {quant}（支持 int8 / w8a8）")
 
     files = sorted(glob.glob(os.path.join(model_path, "*.safetensors")))
     if not files:

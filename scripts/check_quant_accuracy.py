@@ -166,6 +166,8 @@ def main():
     parser.add_argument("--device", default="cuda:1")
     parser.add_argument("--max-seq-len", type=int, default=256)
     parser.add_argument("--max-new-tokens", type=int, default=16)
+    parser.add_argument("--quant", default="int8", choices=["int8", "w8a8"],
+                        help="对比的量化模式：int8（W8A16）或 w8a8")
     parser.add_argument("--json-out", default=None)
     args = parser.parse_args()
 
@@ -180,7 +182,8 @@ def main():
     ids = ids[:, :args.max_seq_len].to(device)
 
     results = {}
-    for quant in ("none", "int8"):
+    qmode = args.quant
+    for quant in ("none", qmode):
         print(f"\n=== loading {args.model} quant={quant} on {device} ===")
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -209,21 +212,22 @@ def main():
         if device.type == "cuda":
             torch.cuda.empty_cache()
 
-    cmp = compare(results["none"], results["int8"])
+    cmp = compare(results["none"], results[qmode])
     base_b = results["none"]["footprint_bytes"]
-    q_b = results["int8"]["footprint_bytes"]
+    q_b = results[qmode]["footprint_bytes"]
     summary = {
         "model": args.model,
         "device": str(device),
         "prompt_tokens": int(ids.shape[1]),
         "fp16_scale": True,
-        "footprint_mib": {"bf16": base_b / 1024**2, "int8": q_b / 1024**2,
+        "quant": qmode,
+        "footprint_mib": {"bf16": base_b / 1024**2, qmode: q_b / 1024**2,
                           "ratio": q_b / base_b},
         "prefill_ms": {"bf16": results["none"]["prefill_ms"],
-                       "int8": results["int8"]["prefill_ms"],
-                       "ratio": results["int8"]["prefill_ms"] / results["none"]["prefill_ms"]},
-        "nll": {"bf16": results["none"]["nll"], "int8": results["int8"]["nll"]},
-        "perplexity": {"bf16": results["none"]["ppl"], "int8": results["int8"]["ppl"]},
+                       qmode: results[qmode]["prefill_ms"],
+                       "ratio": results[qmode]["prefill_ms"] / results["none"]["prefill_ms"]},
+        "nll": {"bf16": results["none"]["nll"], qmode: results[qmode]["nll"]},
+        "perplexity": {"bf16": results["none"]["ppl"], qmode: results[qmode]["ppl"]},
         **cmp,
     }
 

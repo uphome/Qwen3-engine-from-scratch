@@ -49,7 +49,7 @@ cubin 加载失败、GPU 用例报 "cpu tensor" 类假错误）：
 export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 ```
 
-## 现有用例矩阵（共 117 个：CPU 98 / GPU 19）
+## 现有用例矩阵（共 126 个：CPU 98 / GPU 28）
 
 | 文件 | 覆盖点 | 用例数 |
 |---|---|---|
@@ -69,6 +69,7 @@ export TRITON_PTXAS_PATH=/path/to/ptxas   # 如 conda 环境里的 ptxas
 | `tests/unit/test_quant.py` | INT8 per-channel 误差上界、全零行、QuantLinear/QuantEmbedding、tied 共享、显存比例、重复量化保护 | 8 |
 | `tests/model/test_quant_accuracy.py` | 真实 0.6B：BF16 vs INT8 的 PPL / cosine / top-5 / 显存门禁（无 checkpoint 时 skip） | 1 |
 | `tests/kernels/test_dequant_gemm.py` | INT8 dequant-GEMM vs PyTorch 参考；融合/回退调度一致性 | 8 |
+| `tests/kernels/test_w8a8_gemm.py` | 激活 per-token 量化、W8A8 GEMM、调度一致性 | 9 |
 | `tests/model/test_prefix_prefill.py` | 部分命中 vs 全量 prefill logits（CPU fp32） | 4 |
 | `tests/kernels/test_flash_prefill.py` | flash 普通 varlen / 历史路径（q/kv 长度分离） | 2 |
 | `tests/unit/test_chunked_prefill.py` | 长 prompt 切片、chunk 与 decode 交替、状态机、池闭环 | 4 |

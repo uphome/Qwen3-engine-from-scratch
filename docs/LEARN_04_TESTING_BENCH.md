@@ -40,7 +40,7 @@ unit（配置/状态机/池/调度/模板，CPU，快）
 | model | `tests/model/` | `gpu`/`slow` | GPU（或 CPU tiny） | 图/eager、缓存/全量、分块/整段是否等价 |
 | e2e | `tests/e2e/` | `gpu`+`slow` | 真实模型 + 子进程 | HTTP 契约（流式/错误码/断开）是否成立 |
 
-当前共 **117 个用例**（CPU 98 / GPU 19，2026-12-05 校验）；量化相关用例见 §3.5。
+当前共 **126 个用例**（CPU 98 / GPU 28，2026-12-05 校验）；量化相关用例见 §3.5。
 
 **关键取舍**：
 
@@ -188,6 +188,7 @@ def test_partial_hit_logits_match_full_prefill(tiny_model, kv_pool_factory):
 |---|---|---|
 | `tests/unit/test_quant.py` | unit（CPU，秒级） | per-channel 误差上界、全零行、QuantLinear/QuantEmbedding、tied 共享、显存比例、重复量化保护 |
 | `tests/kernels/test_dequant_gemm.py` | kernel（GPU） | 融合 dequant-GEMM vs PyTorch 参考、triton/pytorch 调度一致 |
+| `tests/kernels/test_w8a8_gemm.py` | kernel（GPU） | 激活 per-token 量化、W8A8 GEMM/调度一致性 |
 | `tests/model/test_quant_accuracy.py` | model（GPU+slow） | 0.6B 的 BF16 vs INT8：PPL 比、logits cosine、top-5、常驻显存门禁 |
 
 **模式**：先用微型随机权重把公式/模块锁死（CPU 可进 CI），再用真实

@@ -112,8 +112,8 @@ def main():
                         help="Profiler 采样的 decode step 数 (default: 10)")
     parser.add_argument("--no-graph", action="store_true",
                         help="禁用 CUDA Graph decode（默认开，QWEN3_CUDA_GRAPH=0 亦可）")
-    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8"],
-                        help="权重量化：none（默认，BF16）| int8（W8A16 per-channel）")
+    parser.add_argument("--quant", type=str, default="none", choices=["none", "int8", "w8a8"],
+                        help="权重量化：none（默认，BF16）| int8（W8A16）| w8a8（权重/激活 INT8）")
     args = parser.parse_args()
 
     # 验证参数

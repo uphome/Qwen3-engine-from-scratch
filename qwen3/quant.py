@@ -147,8 +147,12 @@ class QuantLinear(nn.Module):
         quant_weight: QuantWeight | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
+        mode: str = "w8a16",
     ):
         super().__init__()
+        if mode not in ("w8a16", "w8a8"):
+            raise ValueError(f"不支持的 QuantLinear 模式: {mode}")
+        self.mode = mode
         self.in_features = in_features
         self.out_features = out_features
         if quant_weight is None:
@@ -165,7 +169,7 @@ class QuantLinear(nn.Module):
             self.register_parameter("bias", None)
 
     @classmethod
-    def from_linear(cls, linear: nn.Linear) -> "QuantLinear":
+    def from_linear(cls, linear: nn.Linear, mode: str = "w8a16") -> "QuantLinear":
         """把一个已加载的 ``nn.Linear`` 原地替换成量化版本。"""
         module = cls(
             linear.in_features,
@@ -174,12 +178,21 @@ class QuantLinear(nn.Module):
             quant_weight=QuantWeight.from_weight(linear.weight.data),
             device=linear.weight.device,
             dtype=linear.weight.dtype,
+            mode=mode,
         )
         if linear.bias is not None:
             module.bias.data.copy_(linear.bias.data)
         return module
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self._use_w8a8(x):
+            from .kernels.w8a8_gemm import w8a8_linear
+            return w8a8_linear(
+                x,
+                self.quant_weight.weight_int8,
+                self.quant_weight.weight_scale,
+                self.out_features,
+            )
         # 阶段 2：decode（M 很小）走融合 dequant-GEMM；prefill/CPU/带 bias
         # 继续走 PyTorch 反量化，避免在 compute-bound 的 prefill 上引入
         # 反量化指令开销。
@@ -195,7 +208,22 @@ class QuantLinear(nn.Module):
         weight = self.quant_weight.dequantize(x.dtype)
         return F.linear(x, weight, self.bias)
 
+    def _use_w8a8(self, x: torch.Tensor) -> bool:
+        if self.mode != "w8a8":
+            return False
+        if os.environ.get("QWEN3_QUANT_GEMM", "triton").lower() == "pytorch":
+            return False
+        if not x.is_cuda or x.dtype != torch.bfloat16 or self.bias is not None:
+            return False
+        if x.shape[-1] != self.in_features:
+            return False
+        # 先只对 decode（S=1）启用 W8A8：prefill 的 KV 必须尽量准，
+        # 否则后续 decode 会沿着错误的 KV 一路发散；prefill 回退 W8A16。
+        return x.dim() >= 2 and x.shape[-2] == 1
+
     def _use_fused(self, x: torch.Tensor) -> bool:
+        if self.mode not in ("w8a16", "w8a8"):
+            return False
         if os.environ.get("QWEN3_QUANT_GEMM", "triton").lower() == "pytorch":
             return False
         if not x.is_cuda or x.dtype != torch.bfloat16 or self.bias is not None:
@@ -217,7 +245,7 @@ class QuantLinear(nn.Module):
 
     def extra_repr(self) -> str:
         return (f"in_features={self.in_features}, out_features={self.out_features}, "
-                f"bias={self.bias is not None}, quant=int8/per-channel")
+                f"bias={self.bias is not None}, quant=int8/per-channel, mode={self.mode}")
 
 
 class QuantEmbedding(nn.Module):
@@ -301,15 +329,15 @@ def count_parameters(model: nn.Module) -> int:
     return total
 
 
-def _replace_linears(module: nn.Module) -> int:
+def _replace_linears(module: nn.Module, mode: str = "w8a16") -> int:
     """递归把子模块里的 ``nn.Linear`` 换成 ``QuantLinear``，返回替换数量。"""
     count = 0
     for name, child in module.named_children():
         if isinstance(child, nn.Linear):
-            setattr(module, name, QuantLinear.from_linear(child))
+            setattr(module, name, QuantLinear.from_linear(child, mode=mode))
             count += 1
         else:
-            count += _replace_linears(child)
+            count += _replace_linears(child, mode)
     return count
 
 
@@ -324,7 +352,7 @@ def quantize_model(
 
     Args:
         model: ``Qwen3ForCausalLM``（或任何带 ``config`` / ``model.layers`` 的结构）。
-        mode: 目前只支持 ``"int8"``。
+        mode: ``"int8"``（W8A16）或 ``"w8a8"``（权重/激活 INT8）。
         quantize_embedding: 是否量化 ``embed_tokens``。
         quantize_lm_head: 是否量化 ``lm_head``（tied 时与 embedding 一起处理）。
 
@@ -332,8 +360,12 @@ def quantize_model(
         统计信息 dict：``mode`` / ``tied`` / ``linears`` / ``embedding`` / ``lm_head``。
     """
     mode = (mode or "none").lower()
-    if mode != "int8":
-        raise ValueError(f"不支持的量化模式: {mode}（阶段 1 只有 int8）")
+    if mode not in ("int8", "w8a8"):
+        raise ValueError(f"不支持的量化模式: {mode}（支持 int8 / w8a8）")
+    linear_mode = "w8a8" if mode == "w8a8" else "w8a16"
+    # lm_head 对 logits 最敏感；W8A8 激活量化在 8B 上会让贪心 token 漂移。
+    # 所以 w8a8 模式只让 decoder 走 W8A8，lm_head 仍走 W8A16（融合 kernel）。
+    head_mode = "w8a16"
     if is_quantized(model):
         raise ValueError("模型已经量化过，不能重复 quantize_model")
 
@@ -368,6 +400,7 @@ def quantize_model(
             embed.num_embeddings,
             bias=False,
             quant_weight=shared,
+            mode=head_mode,
         )
         info["embedding"] = True
         info["lm_head"] = True
@@ -376,10 +409,19 @@ def quantize_model(
             model.model.embed_tokens = QuantEmbedding.from_embedding(embed)
             info["embedding"] = True
         if quantize_lm_head:
-            model.lm_head = QuantLinear.from_linear(lm_head)
+            model.lm_head = QuantLinear.from_linear(lm_head, mode=head_mode)
             info["lm_head"] = True
 
     # decoder 里的 qkv_proj / o_proj / gate_up_proj / down_proj 全部量化。
     # 只遍历 layers：embed / lm_head 已经处理，避免重复替换。
-    info["linears"] = _replace_linears(model.model.layers)
+    info["linears"] = _replace_linears(model.model.layers, linear_mode)
+    if mode == "w8a8" and os.environ.get("QWEN3_W8A8_SCOPE", "all") == "ffn":
+        # 实验：只让 FFN 走 W8A8，attention 保持 W8A16（更保守的精度/速度折中）
+        for layer in model.model.layers:
+            for name, child in layer.named_modules():
+                if isinstance(child, QuantLinear):
+                    if name in ("gate_up_proj", "down_proj"):
+                        child.mode = "w8a8"
+                    else:
+                        child.mode = "w8a16"
     return info

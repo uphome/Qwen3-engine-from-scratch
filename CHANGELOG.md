@@ -7,6 +7,24 @@
 
 ---
 
+## 2026-12-05 — 量化阶段 3a：W8A8（激活 per-token + INT8 GEMM）
+
+- 新增 `qwen3/kernels/w8a8_gemm.py`：Triton per-token 激活量化 +
+  `torch._int_mm`（cuBLASLt INT8）GEMM；输出按 `s_x[m]*s_w[n]` 反量化
+- `--quant w8a8`：decode 走 W8A8；prefill 和 lm_head 保持 W8A16
+  （W8A8 prefill 会让 KV 带误差、8B 贪心崩到 1/16；lm_head 对 logits 最敏感）
+- `QWEN3_W8A8_SCOPE=ffn`：只让 FFN 走 W8A8，8B 精度 16/16，但速度退回
+- 实测（decode ms/tok，A100）：
+  - 8B：BF16 16.75 → W8A8 **15.63（1.07x）**；阶段2 18.29
+  - 0.6B：BF16 5.37 → W8A8 7.50（仍慢，小 GEMM 开销）
+  - 8B W8A8 all 贪心 11/16；FFN-only 16/16
+- 文档：`docs/LEARN_11_W8A8.md`（激活量化/INT8 TC/outlier/SmoothQuant/实测）；
+  LEARN_08/09/10、docs 索引、README、TESTING、ENGINE_COMPARISON 同步
+- 测试：`tests/kernels/test_w8a8_gemm.py`（9 个 GPU 用例），全量 126
+- 下一步：SmoothQuant（校准 + 逐通道平滑），目标 8B 16/16 且保持 1.05x+
+
+---
+
 ## 2026-12-05 — 量化阶段 2：Triton dequant-GEMM
 
 - 新增 `qwen3/kernels/dequant_gemm.py`：INT8 权重在 Triton 寄存器内反量化，

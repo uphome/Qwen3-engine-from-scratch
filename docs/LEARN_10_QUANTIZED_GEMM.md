@@ -30,7 +30,8 @@
 - 唯一明显快过 BF16 的是 **lm_head**（8B：0.87 → 0.61 ms，1.43x）——因为它
   权重最大、decode 每步必读，融合 kernel 的带宽收益能盖过 tile 开销。
 - 想要“量化全面加速”，下一步是 **W8A8 + INT8 Tensor Core**（compute-bound
-  的 prefill 也受益），而不是继续磨 W8A16。
+  的 prefill 也受益），而不是继续磨 W8A16。W8A8 已实现，见
+  [LEARN_11_W8A8.md](LEARN_11_W8A8.md)。
 
 ---
 
@@ -227,7 +228,8 @@ W8A16 的天花板已经看到：显存 2x、速度接近 BF16（8B），但很�
 - 用 INT8 Tensor Core（`tl.dot` int8 → int32，再乘 scale）；
 - prefill（compute-bound）和 decode 都能受益；
 - 代价：激活 outlier、校准/动态 scale、精度门禁更复杂。
-- 这正是 LEARN_08 §3/§4 里的 W8A8 + SmoothQuant 路线。
+- 这正是 LEARN_08 §3/§4 里的 W8A8 + SmoothQuant 路线；
+  当前 W8A8 实现与实测见 [LEARN_11_W8A8.md](LEARN_11_W8A8.md)。
 
 另一个方向是 **只量化 lm_head/大层** 的混合策略：显存收益变小，但速度接近 BF16；
 适合“延迟优先、显存次要”的场景。
